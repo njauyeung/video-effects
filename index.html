@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video Effects</title>
+<meta name="description" content="A library of video effects with previews and the code behind them: FFmpeg, Remotion, CapCut and DaVinci Resolve.">
+<link rel="preconnect" href="https://api.fontshare.com">
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f6f3; --fg: #111; --muted: #6b6b6b; --card: #fff; --line: #e4e2dc;
+    --code-bg: #f0eee9; --accent: #111; --chip: #ecebe6; --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06);
+  }
+  [data-theme="dark"] {
+    --bg: #0d0d0e; --fg: #f2f2f2; --muted: #9a9a9a; --card: #17171a; --line: #2a2a2e;
+    --code-bg: #1d1d21; --accent: #f2f2f2; --chip: #222226; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); }
+  body { font-family: "Satoshi", system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; }
+
+  .top { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 18px 24px 0; }
+  .icon-btn { background: var(--chip); border: 0; border-radius: 999px; height: 36px; min-width: 36px; padding: 0 12px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; font-size: 14px; text-decoration: none; color: var(--fg); }
+
+  header { text-align: center; padding: 28px 24px 8px; }
+  h1 { font-weight: 900; font-size: clamp(40px, 8vw, 72px); letter-spacing: -0.03em; margin: 0; line-height: 1; }
+  .sub { color: var(--muted); margin: 12px auto 0; max-width: 560px; font-size: 16px; line-height: 1.45; }
+
+  .search-wrap { max-width: 560px; margin: 28px auto 0; padding: 0 24px; }
+  .search { width: 100%; height: 48px; border-radius: 14px; border: 1px solid var(--line); background: var(--card);
+    color: var(--fg); font: inherit; font-size: 16px; padding: 0 16px; outline: none; }
+  .search:focus { border-color: var(--accent); }
+  .tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+  .tag { border: 1px solid transparent; background: var(--chip); border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+  .tag.on { background: var(--accent); color: var(--bg); }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 24px 80px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+  .card { background: var(--card); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); cursor: pointer;
+    transition: transform .2s ease; border: 0; padding: 0; text-align: left; display: block; width: 100%; }
+  .card:hover { transform: translateY(-2px); }
+  .thumb { position: relative; aspect-ratio: 16/9; background: #000; }
+  .thumb img, .thumb video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .thumb video { opacity: 0; transition: opacity .25s; }
+  .card.playing .thumb video { opacity: 1; }
+  .meta { padding: 14px 16px 16px; }
+  .meta-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .name { font-weight: 700; font-size: 17px; }
+  .cat { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .desc { color: var(--muted); font-size: 14px; line-height: 1.45; margin-top: 6px; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 0; display: none; }
+
+  /* Modal */
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: flex-start; justify-content: center;
+    padding: 4vh 16px; overflow-y: auto; z-index: 10; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+  .modal.open { display: flex; }
+  .sheet { background: var(--card); border-radius: 20px; width: 100%; max-width: 920px; overflow: hidden; position: relative; }
+  .close { position: absolute; top: 12px; right: 12px; z-index: 2; background: rgba(0,0,0,.55); color: #fff; border: 0;
+    width: 36px; height: 36px; border-radius: 999px; font-size: 20px; cursor: pointer; line-height: 1; }
+  .stage { position: relative; aspect-ratio: 16/9; background: #000; }
+  .stage video { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .ab { position: absolute; left: 12px; bottom: 12px; display: flex; background: rgba(0,0,0,.55); border-radius: 999px; padding: 3px; }
+  .ab button { border: 0; background: transparent; color: #fff; padding: 6px 12px; border-radius: 999px; font-size: 13px; cursor: pointer; }
+  .ab button.on { background: #fff; color: #000; }
+  .sheet-body { padding: 20px 22px 24px; }
+  .sheet h2 { margin: 0; font-size: 26px; font-weight: 900; letter-spacing: -0.02em; }
+  .sheet .desc { font-size: 15px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chips span { background: var(--chip); border-radius: 999px; padding: 4px 10px; font-size: 12px; color: var(--muted); }
+
+  .tabs { display: flex; gap: 4px; margin-top: 20px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .tabs button { background: none; border: 0; padding: 10px 12px; font-size: 14px; color: var(--muted); cursor: pointer;
+    border-bottom: 2px solid transparent; white-space: nowrap; }
+  .tabs button.on { color: var(--fg); border-bottom-color: var(--fg); font-weight: 700; }
+  .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 14px 0 8px; }
+  .file { font-size: 13px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .actions { display: flex; gap: 6px; }
+  .actions a, .actions button { font-size: 13px; border: 1px solid var(--line); background: var(--card); border-radius: 8px;
+    padding: 6px 10px; cursor: pointer; text-decoration: none; color: var(--fg); }
+  pre { background: var(--code-bg); border-radius: 12px; padding: 14px 16px; overflow: auto; max-height: 52vh; margin: 0;
+    font-size: 12.5px; line-height: 1.55; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .md { font-size: 15px; line-height: 1.6; }
+  .md h1 { font-size: 18px; margin: 4px 0 8px; letter-spacing: 0; }
+  .md code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  .md ol, .md ul { padding-left: 22px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 0 24px 40px; }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <a class="icon-btn" href="https://github.com/njauyeung/video-effects" target="_blank" rel="noopener">GitHub ↗</a>
+    <button class="icon-btn" id="theme" aria-label="Toggle light or dark mode">◐</button>
+  </div>
+
+  <header>
+    <h1>Video Effects</h1>
+    <p class="sub">Effects with live previews and the code behind them: FFmpeg, Remotion, CapCut and DaVinci Resolve.</p>
+  </header>
+
+  <div class="search-wrap">
+    <input class="search" id="q" type="search" placeholder="Search effects, e.g. glitch, transition, grain" autocomplete="off">
+    <div class="tags" id="tags"></div>
+  </div>
+
+  <main>
+    <div class="grid" id="grid"></div>
+    <p class="empty" id="empty">No effects match that search.</p>
+  </main>
+
+  <footer>Sample footage is generated. Swap in your own clip with any script. <a href="https://github.com/njauyeung/video-effects#readme">How to use</a></footer>
+
+  <div class="modal" id="modal" aria-hidden="true">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="m-title">
+      <button class="close" id="close" aria-label="Close">×</button>
+      <div class="stage">
+        <video id="m-video" muted loop playsinline autoplay></video>
+        <div class="ab"><button data-ab="before">Before</button><button data-ab="after" class="on">After</button></div>
+      </div>
+      <div class="sheet-body">
+        <h2 id="m-title"></h2>
+        <p class="desc" id="m-desc"></p>
+        <div class="chips" id="m-tags"></div>
+        <div class="tabs" id="m-tabs"></div>
+        <div id="m-panel"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const TABS = [
+    {id: 'ffmpeg', label: 'FFmpeg', file: 'ffmpeg.sh', kind: 'code'},
+    {id: 'remotion', label: 'Remotion', file: 'Effect.tsx', kind: 'code'},
+    {id: 'capcut', label: 'CapCut', file: 'capcut.md', kind: 'md'},
+    {id: 'resolve', label: 'DaVinci Resolve', file: 'resolve.md', kind: 'md'},
+    {id: 'params', label: 'Settings', kind: 'params'},
+  ];
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+
+  // Theme
+  const root = document.documentElement;
+  const saved = (() => { try { return localStorage.getItem('ve-theme'); } catch { return null; } })();
+  root.dataset.theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  $('#theme').onclick = () => {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('ve-theme', root.dataset.theme); } catch {}
+  };
+
+  let effects = [];
+  let activeTag = null;
+  const cache = {};
+
+  fetch('effects.json').then((r) => r.json()).then((data) => {
+    effects = data.effects;
+    renderTags();
+    renderGrid();
+    const hash = location.hash.slice(1);
+    if (hash && effects.find((e) => e.slug === hash)) open(hash);
+  });
+
+  function renderTags() {
+    const cats = [...new Set(effects.map((e) => e.category))];
+    $('#tags').innerHTML = cats.map((c) => `<button class="tag" data-tag="${esc(c)}">${esc(c)}</button>`).join('');
+    $('#tags').onclick = (ev) => {
+      const b = ev.target.closest('.tag'); if (!b) return;
+      activeTag = activeTag === b.dataset.tag ? null : b.dataset.tag;
+      document.querySelectorAll('.tag').forEach((t) => t.classList.toggle('on', t.dataset.tag === activeTag));
+      renderGrid();
+    };
+  }
+
+  function matches(e) {
+    const q = $('#q').value.trim().toLowerCase();
+    if (activeTag && e.category !== activeTag) return false;
+    if (!q) return true;
+    return [e.name, e.category, e.description, ...e.tags].join(' ').toLowerCase().includes(q);
+  }
+
+  function renderGrid() {
+    const list = effects.filter(matches);
+    $('#empty').style.display = list.length ? 'none' : 'block';
+    $('#grid').innerHTML = list.map((e) => `
+      <button class="card" data-slug="${e.slug}">
+        <div class="thumb">
+          <img src="effects/${e.slug}/poster.jpg" alt="" loading="lazy">
+          <video data-src="effects/${e.slug}/preview.mp4" muted loop playsinline preload="none"></video>
+        </div>
+        <div class="meta">
+          <div class="meta-top"><span class="name">${esc(e.name)}</span><span class="cat">${esc(e.category)}</span></div>
+          <div class="desc">${esc(e.description)}</div>
+        </div>
+      </button>`).join('');
+    wireCards();
+  }
+  $('#q').addEventListener('input', renderGrid);
+
+  // Hover to preview on desktop; autoplay when on screen for touch devices.
+  const touch = matchMedia('(hover: none)').matches;
+  function play(card) {
+    const v = card.querySelector('video');
+    if (!v.src) v.src = v.dataset.src;
+    v.play().then(() => card.classList.add('playing')).catch(() => {});
+  }
+  function stop(card) {
+    const v = card.querySelector('video');
+    card.classList.remove('playing'); v.pause();
+  }
+  let io;
+  function wireCards() {
+    if (io) io.disconnect();
+    const cards = document.querySelectorAll('.card');
+    cards.forEach((c) => {
+      c.onclick = () => open(c.dataset.slug);
+      if (!touch) { c.onmouseenter = () => play(c); c.onmouseleave = () => stop(c); }
+    });
+    if (touch && 'IntersectionObserver' in window) {
+      io = new IntersectionObserver((ents) => ents.forEach((en) => en.isIntersecting && en.intersectionRatio > 0.6 ? play(en.target) : stop(en.target)), {threshold: [0, 0.6]});
+      cards.forEach((c) => io.observe(c));
+    }
+  }
+
+  // Modal
+  let current = null;
+  function open(slug) {
+    const e = effects.find((x) => x.slug === slug); if (!e) return;
+    current = e;
+    $('#m-title').textContent = e.name;
+    $('#m-desc').textContent = e.description;
+    $('#m-tags').innerHTML = e.tags.map((t) => `<span>${esc(t)}</span>`).join('');
+    setAB('after');
+    $('#m-tabs').innerHTML = TABS.map((t) => `<button data-tab="${t.id}">${t.label}</button>`).join('');
+    $('#m-tabs').onclick = (ev) => { const b = ev.target.closest('button'); if (b) showTab(b.dataset.tab); };
+    showTab('ffmpeg');
+    $('#modal').classList.add('open');
+    $('#modal').setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    history.replaceState(null, '', '#' + slug);
+  }
+  function close() {
+    $('#modal').classList.remove('open');
+    $('#modal').setAttribute('aria-hidden', 'true');
+    $('#m-video').pause();
+    document.body.style.overflow = '';
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  $('#close').onclick = close;
+  $('#modal').onclick = (ev) => { if (ev.target.id === 'modal') close(); };
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') close(); });
+
+  function setAB(which) {
+    const v = $('#m-video');
+    v.src = which === 'before' ? current.before : `effects/${current.slug}/preview.mp4`;
+    v.play().catch(() => {});
+    document.querySelectorAll('.ab button').forEach((b) => b.classList.toggle('on', b.dataset.ab === which));
+  }
+  document.querySelector('.ab').onclick = (ev) => { const b = ev.target.closest('button'); if (b) setAB(b.dataset.ab); };
+
+  async function getFile(path) {
+    if (!(path in cache)) cache[path] = fetch(path).then((r) => (r.ok ? r.text() : `Could not load ${path}`));
+    return cache[path];
+  }
+
+  async function showTab(id) {
+    document.querySelectorAll('#m-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === id));
+    const tab = TABS.find((t) => t.id === id);
+    const panel = $('#m-panel');
+    if (tab.kind === 'params') {
+      panel.innerHTML = `<div class="panel-head"><span class="file">Default settings</span></div>
+        <table><thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+        ${current.params.map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(p.default)}</td><td>${esc(p.what)}</td></tr>`).join('')}
+        </tbody></table>`;
+      return;
+    }
+    const path = `effects/${current.slug}/${tab.file}`;
+    const slug = current.slug;
+    panel.innerHTML = `<div class="panel-head"><span class="file">${esc(path)}</span>
+      <span class="actions"><button id="copy">Copy</button><a href="${path}" download>Download</a></span></div>
+      <div id="content">Loading…</div>`;
+    const text = await getFile(path);
+    if (!current || current.slug !== slug) return;
+    $('#content').innerHTML = tab.kind === 'md' ? `<div class="md">${md(text)}</div>` : `<pre><code>${esc(text)}</code></pre>`;
+    $('#copy').onclick = async () => {
+      try { await navigator.clipboard.writeText(text); $('#copy').textContent = 'Copied'; }
+      catch { $('#copy').textContent = 'Copy failed'; }
+      setTimeout(() => { const b = $('#copy'); if (b) b.textContent = 'Copy'; }, 1500);
+    };
+  }
+
+  // Tiny Markdown renderer for the recipe files (headings, lists, bold, inline code, paragraphs).
+  function md(src) {
+    const inline = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*]+)\*/g, '<em>$1</em>');
+    const out = []; let list = null;
+    const flush = () => { if (list) { out.push(`</${list}>`); list = null; } };
+    for (const raw of src.split('\n')) {
+      const line = raw.replace(/\s+$/, '');
+      let m;
+      if (!line.trim()) { flush(); continue; }
+      if ((m = line.match(/^#{1,6}\s+(.*)/))) { flush(); out.push(`<h1>${inline(m[1])}</h1>`); continue; }
+      if ((m = line.match(/^\s*\d+\.\s+(.*)/))) { if (list !== 'ol') { flush(); out.push('<ol>'); list = 'ol'; } out.push(`<li>${inline(m[1])}</li>`); continue; }
+      if ((m = line.match(/^\s*[-*]\s+(.*)/))) { if (list !== 'ul' && list !== 'ol') { flush(); out.push('<ul>'); list = 'ul'; } out.push(`<li>${inline(m[1])}</li>`); continue; }
+      flush(); out.push(`<p>${inline(line)}</p>`);
+    }
+    flush();
+    return out.join('');
+  }
+})();
+</script>
+</body>
+</html>

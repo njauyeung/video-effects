@@ -1,0 +1,88 @@
+{
+  "updated": "2026-12-09",
+  "effects": [
+    {
+      "slug": "rgb-split-glitch",
+      "name": "RGB Split Glitch",
+      "category": "Glitch",
+      "tags": ["glitch", "rgb", "chromatic", "beat-sync", "music video"],
+      "description": "Red and blue channels pulled apart for a constant colour fringe, with short hard glitch bursts on the beat.",
+      "before": "samples/web/clip-a.mp4",
+      "params": [
+        {"name": "Shift", "default": "6 px", "what": "Always-on red/blue offset"},
+        {"name": "Burst shift", "default": "28 px", "what": "Offset during a glitch burst"},
+        {"name": "Every", "default": "1.0 s", "what": "Time between bursts; set to your beat"},
+        {"name": "Burst length", "default": "0.12 s", "what": "About 3–4 frames"},
+        {"name": "Noise", "default": "30", "what": "Static added during bursts"}
+      ]
+    },
+    {
+      "slug": "zoom-punch",
+      "name": "Zoom Punch",
+      "category": "Motion",
+      "tags": ["zoom", "punch-in", "beat-sync", "transform", "tiktok"],
+      "description": "The frame snaps in on a hit and eases back out. The go-to beat-sync move for short-form edits.",
+      "before": "samples/web/clip-a.mp4",
+      "params": [
+        {"name": "Amount", "default": "0.25", "what": "Extra zoom at the hit (0.25 = 125%)"},
+        {"name": "Decay", "default": "6", "what": "How fast it settles; higher is snappier"},
+        {"name": "Hits", "default": "1.0 s, 2.5 s", "what": "Where each punch lands"}
+      ]
+    },
+    {
+      "slug": "film-grain-vignette",
+      "name": "Film Grain + Vignette",
+      "category": "Look",
+      "tags": ["film", "grain", "vignette", "cinematic", "texture"],
+      "description": "Soft contrast, moving luma grain and darkened corners. A quick filmic finish for any clip.",
+      "before": "samples/web/clip-a.mp4",
+      "params": [
+        {"name": "Grain", "default": "16 (FFmpeg) / 0.18 (Remotion)", "what": "Grain strength, luma only"},
+        {"name": "Vignette", "default": "PI/7 (FFmpeg) / 0.45 (Remotion)", "what": "Corner darkness"},
+        {"name": "Contrast", "default": "1.06", "what": "Gentle lift"},
+        {"name": "Saturation", "default": "0.9", "what": "Slightly muted colour"}
+      ]
+    },
+    {
+      "slug": "flash-transition",
+      "name": "Flash Transition",
+      "category": "Transition",
+      "tags": ["transition", "flash", "white", "dip to colour", "cut"],
+      "description": "Clip A burns out to white and clip B fades up from it. Hides a hard cut and lands on a beat.",
+      "before": "samples/web/clip-a.mp4",
+      "params": [
+        {"name": "Duration", "default": "0.5 s", "what": "Total flash length"},
+        {"name": "Offset", "default": "1.75 s", "what": "When the flash starts in clip A"},
+        {"name": "Style", "default": "fadewhite", "what": "FFmpeg xfade type; try fadeblack, circleopen, zoomin"}
+      ]
+    },
+    {
+      "slug": "vhs-retro",
+      "name": "VHS Retro",
+      "category": "Look",
+      "tags": ["vhs", "retro", "90s", "scanlines", "analog", "texture"],
+      "description": "Soft, oversaturated tape look with colour bleed, scanlines, noise, a rolling tracking band and a PLAY overlay.",
+      "before": "samples/web/clip-a.mp4",
+      "params": [
+        {"name": "Bleed", "default": "6 px", "what": "Colour (chroma) offset"},
+        {"name": "Softness", "default": "1.2", "what": "Blur amount"},
+        {"name": "Noise", "default": "14", "what": "Tape noise"},
+        {"name": "Scanlines", "default": "0.72 (FFmpeg) / 0.28 (Remotion)", "what": "Line brightness / darkness"},
+        {"name": "Label", "default": "PLAY ▶", "what": "On-screen text"}
+      ]
+    },
+    {
+      "slug": "cinematic-bars-grade",
+      "name": "Cinematic Bars + Teal/Orange",
+      "category": "Look",
+      "tags": ["letterbox", "2.39", "colour grade", "teal orange", "cinematic"],
+      "description": "Letterbox bars at 2.39:1 slide in over a grade that pushes shadows teal and highlights warm.",
+      "before": "samples/web/clip-a.mp4",
+      "params": [
+        {"name": "Ratio", "default": "2.39", "what": "2.39 scope, 2.0 univisium, 1.85 flat"},
+        {"name": "Bar slide-in", "default": "0.6 s", "what": "0 for static bars"},
+        {"name": "Teal / Orange", "default": "0.14 / 0.12 (FFmpeg) / 0.35 (Remotion)", "what": "Grade strength"}
+      ]
+    }
+  ]
+}
