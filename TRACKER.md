@@ -15,6 +15,12 @@ Everything uploaded to this repo, newest first. Updated every time an effect is 
 
 ## Changelog
 
+### 2026-12-11: Studio editor + Cloudflare deployment
+- Added the **Studio** editor at `/editor/` (`editor/`): media import kept in the browser, single-track timeline (reorder, trim, split, undo), effects panel (click or drag onto clips), inspector with every effect setting, flash into the next clip, in-browser MP4 export, cloud projects with a storage meter against the 10 GB free tier.
+- Added the Cloudflare Worker (`worker/index.ts`, `wrangler.jsonc`): serves library + editor, `/api` for saved projects in R2 (`video-editor-media`), multipart uploads for large clips, range requests, Cloudflare Access token check.
+- Reworked all six `Effect.tsx` files to work in browser export too: `<Video>` from `@remotion/media`, RGB split via per-channel layers + screen blending, grain/scanlines from texture tiles (`effects/_shared/`), teal/orange via a colour matrix. Checked with server renders and a browser export.
+- New `effects/index.ts` registry; `remotion/Root.tsx` now builds its compositions from it.
+
 ### 2026-12-09: initial upload
 - Repo scaffold: Remotion project (`remotion/`, `package.json`, `remotion.config.ts`), `effects.json` catalogue, GitHub Pages site (`index.html`).
 - Generated sample footage `samples/clip-a.mp4` and `samples/clip-b.mp4` (no copyrighted media).

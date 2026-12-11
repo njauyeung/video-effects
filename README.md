@@ -11,6 +11,8 @@ A library of video effects. Each one has a preview clip and the code or steps to
 
 **Browse it:** https://njauyeung.github.io/video-effects/ (hover a card to preview, click to see before/after, settings and code with copy buttons).
 
+**Studio (editor):** the same library plus a browser-based video editor, deployed on Cloudflare at `/editor/`. See [Studio](#studio-editor) below.
+
 ## Effects
 
 See [TRACKER.md](TRACKER.md) for the full list with dates. Current set: RGB Split Glitch, Zoom Punch, Film Grain + Vignette, Flash Transition, VHS Retro, Cinematic Bars + Teal/Orange.
@@ -32,21 +34,47 @@ npx remotion render remotion/index.ts zoom-punch out.mp4 --props='{"src":"my-cli
 ```
 Put your clip in `samples/` so `staticFile()` can find it, or pass a full URL as `src`.
 
+## Studio (editor)
+
+A video editor that runs in the browser and uses this library's effects.
+
+- **Media:** import or drop clips. They are kept privately in the browser (Origin Private File System) and are never uploaded unless you save the project.
+- **Timeline:** drag to reorder, drag edges to trim, `S` split, `Delete` remove, `Space` play, `Ctrl/Cmd+Z` undo.
+- **Effects:** drag any effect onto a clip, or select a clip and click. Every setting is editable in the Inspector. Flash Transition goes on the cut into the next clip.
+- **Export:** renders on your own computer with `@remotion/web-renderer` (MP4/H.264, falling back to WebM). No server cost. Use Chrome or Edge (Safari doesn't support the filters).
+- **Projects:** *Save to cloud* uploads only the clips used on the timeline plus the timeline itself to Cloudflare R2. The Projects panel shows each saved project's size and how much of the 10 GB free tier is left. Clips a saved timeline no longer uses are deleted from R2 on the next save.
+
+**How it's hosted:** one Cloudflare Worker (`worker/index.ts`, config in `wrangler.jsonc`) serves the library at `/`, the editor at `/editor/` and a small `/api` for saved projects. R2 bucket `video-editor-media` holds saved projects. Cloudflare Access (one-time email code) guards it, and the Worker checks the Access token itself, so the API stays closed even if someone finds the URL.
+
+**Local development**
+```bash
+npm install
+echo 'DEV_ALLOW_UNAUTHENTICATED=true' > .dev.vars   # skip the login check locally
+npx wrangler dev                                   # builds, then serves on http://localhost:8787 with a local R2
+```
+
+**After Cloudflare Access is set up**, put the team domain and the Application Audience (AUD) tag into `vars` in `wrangler.jsonc` and push. Until then, editing and export work but cloud saving says login isn't set up.
+
 ## Repo layout
 
 ```
 effects/<slug>/      ffmpeg.sh, Effect.tsx, capcut.md, resolve.md, preview.mp4, poster.jpg
-effects.json         catalogue that drives the website (name, tags, settings)
-remotion/            Remotion entry point that registers every effect as a composition
+effects/_shared/     building blocks shared by the effects (channel split, grain, scanlines, vignette)
+effects/index.ts     registry of every effect (used by the editor and Remotion Studio)
+effects.json         catalogue that drives the library page (name, tags, settings)
+editor/              the Studio editor (Vite + React + Remotion Player)
+worker/              Cloudflare Worker: serves the site + /api for saved projects
+wrangler.jsonc       Cloudflare config (R2 bucket, Access settings)
+remotion/            Remotion Studio entry point that registers every effect as a composition
 samples/             generated sample footage (clip-a, clip-b) + web-sized copies
-scripts/             build-previews.sh renders every preview from the FFmpeg scripts
-index.html           the GitHub Pages site
+scripts/             build-previews.sh (effect previews), build-site.mjs (copies the library into dist/)
+index.html           the library page (GitHub Pages, and / on Cloudflare)
 ```
 
 ## Add a new effect
 
-1. Create `effects/<new-slug>/` with `ffmpeg.sh`, `Effect.tsx`, `capcut.md`, `resolve.md`.
-2. Register the component in `remotion/Root.tsx`.
+1. Create `effects/<new-slug>/` with `ffmpeg.sh`, `Effect.tsx`, `capcut.md`, `resolve.md`. Build `Effect.tsx` from the pieces in `effects/_shared/layers.tsx` so it also works in browser export (only `<Video>` from `@remotion/media`, CSS filters, `feColorMatrix` SVG filters, transforms, blend modes, gradients and raster images).
+2. Register it in `effects/index.ts` (the editor and Remotion Studio pick it up from there).
 3. Add an entry to `effects.json`.
 4. Run `./scripts/build-previews.sh <new-slug>` to make `preview.mp4` and `poster.jpg`.
 5. Log it in `TRACKER.md`.

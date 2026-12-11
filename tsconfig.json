@@ -9,5 +9,5 @@
     "noEmit": true,
     "esModuleInterop": true
   },
-  "include": ["remotion", "effects/**/*.tsx", "remotion.config.ts"]
+  "include": ["remotion", "effects", "editor/src", "remotion.config.ts", "vite.config.ts"]
 }
