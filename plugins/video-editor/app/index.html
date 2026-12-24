@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Video editor</title>
+<meta name="claude:search" content="A video editor that runs in the browser. Import footage, pictures and audio into one media panel, trim pieces, and arrange them on a main track with up to five overlay layers and five audio tracks added as needed. Add titles, shapes and a progress bar, cut silences, apply effects, and export an MP4. One row of icons at the top opens a side menu of media, text, elements, effects or settings that can expand to the full screen, and a small corner chat with Claude edits the timeline and makes effects and sounds on request. It also has a library of reusable effects. Near-black interface with one blue accent, similar to CapCut or Premiere.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@700&family=Instrument+Sans:wght@400;500;600;700&family=Playfair+Display:wght@700&family=Space+Mono:wght@700&display=swap">
+<link rel="stylesheet" href="app.css"></head><body data-pane="edit">
+<header>
+  <input id="pname" aria-label="Project name" value="Sample project" maxlength="60">
+  <div class="tabs" id="nav" role="toolbar" aria-label="Editor menus"><i></i></div>
+  <span id="status" role="status" hidden></span>
+</header>
+<div id="ask" hidden></div>
+<main id="edit">
+  <section id="panel" aria-labelledby="pt">
+    <div class="ph"><h2 id="pt"></h2><button id="pfull" class="ib"></button><button id="pclose" class="ib" aria-label="Close menu" data-tip="Close"></button></div>
+    <div id="pb"><div id="side"></div><div id="insp"></div>
+      <div id="lib"><p id="libnote" class="note"></p>
+        <div class="row"><input id="q" type="search" placeholder="Search effects" aria-label="Search effects"><button id="fxnew" class="pri" aria-label="New effect">New</button><button id="fximport" class="ib" data-tip="Import effects" aria-label="Import effects"></button><button id="fxexport" class="ib" data-tip="Export all effects" aria-label="Export all effects"></button></div>
+        <div class="row" id="cats"></div><div id="cards"></div></div>
+      <div id="pp"></div><div id="pe"></div></div>
+  </section>
+  <div id="stage"><canvas id="cv" width="540" height="960" aria-label="Preview"></canvas><p id="hint">Sample footage. Import your own to replace it.</p>
+    <button id="ai-open" aria-label="Chat with Claude" data-tip="Chat with Claude" data-key="/"></button><aside id="ai" aria-label="Claude"></aside></div>
+  <div id="bar"><button id="undo"></button><button id="redo"></button><button id="split"></button><button id="dup"></button><button id="del"></button><button id="mark"></button><button id="play" class="round" data-tip="Play" data-key="Space" aria-label="Play"></button><output id="time">0:00.0 / 0:00.0</output><button id="zout"></button><input id="zoom" type="range" min="0" max="100" value="50" aria-label="Timeline zoom"><button id="zin"></button><button id="zfit"></button></div>
+  <div id="tl"><div id="tc"><canvas id="ruler" height="34"></canvas><div id="lanes"></div><i id="snapline" hidden></i><i id="ph"></i></div></div>
+  <div id="grip" role="separator" aria-label="Resize timeline"></div>
+</main>
+<input type="file" id="file" multiple hidden accept="video/*,image/*,audio/*"><input type="file" id="jfile" accept=".json,application/json" hidden>
+<div class="menu" id="menu" role="menu"></div><div id="tip" role="tooltip"></div>
+<dialog id="dlg"></dialog><div id="toast" role="status"></div>
+<script type="module" src="editor.js"></script>
+</body></html>

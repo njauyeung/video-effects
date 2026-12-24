@@ -15,6 +15,12 @@ Everything uploaded to this repo, newest first. Updated every time an effect is 
 
 ## Changelog
 
+### 2026-12-24: Video editor for Claude (plugin 0.1.0)
+- Added `plugins/video-editor/`: the editor that runs as a Claude artifact, with its full source in `app/`, plus three skills (edit by chat, project history, keep the code in step).
+- Editor: main track + 5 layers + 5 audio tracks, media bin with trimmer, effects, titles, shapes, cut silences, in-browser MP4 export, Claude chat, pieces from the UI/UX Library.
+- New: every edit is logged (yours and Claude's), and moments can be highlighted with a star.
+- Separate from the Studio editor in `editor/`, which is unchanged.
+
 ### 2026-12-11: Studio editor + Cloudflare deployment
 - Added the **Studio** editor at `/editor/` (`editor/`): media import kept in the browser, single-track timeline (reorder, trim, split, undo), effects panel (click or drag onto clips), inspector with every effect setting, flash into the next clip, in-browser MP4 export, cloud projects with a storage meter against the 10 GB free tier.
 - Added the Cloudflare Worker (`worker/index.ts`, `wrangler.jsonc`): serves library + editor, `/api` for saved projects in R2 (`video-editor-media`), multipart uploads for large clips, range requests, Cloudflare Access token check.
