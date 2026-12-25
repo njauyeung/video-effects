@@ -1,7 +1,7 @@
 {
   "name": "video-editor",
-  "version": "0.1.0",
-  "description": "A video editor inside Claude. Edit by chatting, and keep a history of every edit and the highlights of each project.",
+  "version": "0.2.0",
+  "description": "A video editor inside Claude. Edit by chatting or by the words you say, make B-roll, and keep a history of every edit and the highlights of each project.",
   "author": { "name": "Nathan Auyeung" },
   "repository": "https://github.com/njauyeung/video-effects",
   "keywords": ["video", "editing", "timeline", "effects"]

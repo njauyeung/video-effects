@@ -117,7 +117,7 @@ export function drawText(ctx, W, H, c, o) {
   const cx = W * (.5 + (c.x || 0)), cy = H * (.5 + (c.y || 0));
   ctx.translate(cx + o.x * W, cy + o.y * H); ctx.rotate(o.rot * Math.PI / 180); ctx.scale(o.scale, o.scale); ctx.globalAlpha = o.opacity;
   if (hasFilter && o.blur > .05) ctx.filter = `blur(${o.blur * S / 1080}px)`;
-  let left = Math.round(lines.join('').length * o.chars);
+  let left = Math.round(lines.join('').length * o.chars), seen = 0;
   lines.forEach((l, i) => {
     const y = -h / 2 + lh * (i + .5), part = l.slice(0, left); left -= part.length; if (!part) return;
     if (c.style === 'box') { const pw = ctx.measureText(part).width; ctx.fillStyle = c.bg || '#15110f'; ctx.beginPath(); ctx.roundRect(-ws[i] / 2 - px * .28, y - lh / 2, pw + px * .56, lh + 1, px * .14); ctx.fill(); }
@@ -125,6 +125,8 @@ export function drawText(ctx, W, H, c, o) {
     if (c.style === 'outline') { ctx.lineJoin = 'round'; ctx.lineWidth = px * .16; ctx.strokeStyle = c.bg || '#15110f'; ctx.strokeText(part, -ws[i] / 2, y); }
     if (c.style === 'shadow') { ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = px * .22; ctx.shadowOffsetY = px * .05; }
     ctx.fillStyle = c.color || '#fff'; ctx.fillText(part, -ws[i] / 2, y); ctx.shadowColor = 'transparent';
+    // Captions: the word being said, in its own colour.
+    if (c.hi >= 0) { const W0 = l.split(' '), k = c.hi - seen; if (k >= 0 && k < W0.length) { ctx.fillStyle = c.hic || '#ffd60a'; ctx.fillText(W0[k], -ws[i] / 2 + ctx.measureText(W0.slice(0, k).join(' ') + (k ? ' ' : '')).width, y); } seen += W0.length; }
   });
   ctx.restore();
   return { x: cx - w / 2 - px * .2, y: cy - h / 2, w: w + px * .4, h };

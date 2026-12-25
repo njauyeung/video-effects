@@ -14,8 +14,9 @@ export function describe(a, b, name, file) {
   const fresh = add.filter(k => !used.has(k)); if (fresh.length > 4) say(`Added ${fresh.length} clips`); else for (const c of fresh) say(`Added ${name(c)} to ${lane(c.lane)} at ${at(c.start)}`);
   let few = 0; for (const c of b.clips) {
     const o = A.get(c.id); if (!o || used.has(c) || ++few > 60) continue; const n = name(c), k = c.id;
-    if (o.lane !== c.lane) say(`Moved ${n} to ${lane(c.lane)}`, k + 'lane'); else if (c.lane !== 'main' && Math.abs(o.start - c.start) > .01 && o.in === c.in && o.out === c.out) say(`Moved ${n} to ${at(c.start)}`, k + 'move');
-    if (o.in !== c.in || o.out !== c.out) say(`Trimmed ${n} to ${len(c).toFixed(1)} s`, k + 'trim'); if (o.speed !== c.speed) say(`Set the speed of ${n} to ${c.speed}×`, k + 'speed'); if (o.text !== c.text) say(`Changed text to “${String(c.text).replace(/\s+/g, ' ').slice(0, 60)}”`, k + 'text');
+    if (o.lane !== c.lane) say(`Moved ${n} to ${lane(c.lane)}`, k + 'lane'); else if (c.lane !== 'main' && !c.cap && !(c.link && o.link && Math.abs(c.link.d - o.link.d) < .01 && c.link.t === o.link.t) && Math.abs(o.start - c.start) > .01 && o.in === c.in && o.out === c.out) say(`Moved ${n} to ${at(c.start)}`, k + 'move');
+    if (c.link && (!o.link || o.link.t !== c.link.t || o.link.a !== c.link.a)) say(`Pinned ${n} to ${c.link.w ? `“${c.link.w}”` : 'its frame'}`, k + 'pin'); else if (o.link && !c.link) say(`Unpinned ${n}`, k + 'pin'); if (c.cap && o.cap && !same(o.cap, c.cap)) say('Changed the captions', k + 'cap');
+    if (!c.cap && (o.in !== c.in || o.out !== c.out)) say(`Trimmed ${n} to ${len(c).toFixed(1)} s`, k + 'trim'); if (o.speed !== c.speed) say(`Set the speed of ${n} to ${c.speed}×`, k + 'speed'); if (o.text !== c.text) say(`Changed text to “${String(c.text).replace(/\s+/g, ' ').slice(0, 60)}”`, k + 'text');
     const f = o.fx.map(x => x.def.name), g = c.fx.map(x => x.def.name); g.filter(x => !f.includes(x)).forEach(x => say(`Added the effect ${x} to ${n}`)); f.filter(x => !g.includes(x)).forEach(x => say(`Removed the effect ${x} from ${n}`)); if (same(f, g) && !same(o.fx, c.fx)) say(`Adjusted ${g.join(', ')} on ${n}`, k + 'amt');
     const w = [...new Set(Object.keys(WORDS).filter(p => !same(o[p], c[p])).map(p => WORDS[p]))]; if (w.length) say(`Changed the ${w.join(' and ')} of ${n}`, k + w.join());
   }

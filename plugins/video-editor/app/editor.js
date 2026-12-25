@@ -1,6 +1,7 @@
 import { PROPS, EASES, CATS, STARTERS, FONTS, SHAPES, clean, evaluate, drawPicture, drawFrameLayers, drawText, drawShape, drawScene, hasFilter } from './effects.js';
 import { icon } from './icons.js';
 import { describe } from './history.js';
+import { parseWords, findWords, norm, span, tidy, merge, lines, cards as capCards } from './words.js';
 import { initAI } from './ai.js';
 import { kit, loadKit, refreshKit, kitCode, findKit, kitSay } from './kit.js';
 const $ = i => document.getElementById(i), cl = (v, a, b) => Math.min(b, Math.max(a, v)), uid = () => Math.random().toString(36).slice(2, 10);
@@ -29,7 +30,16 @@ const longest = () => doc.clips.reduce((m, c) => Math.max(m, end(c)), 0), cur = 
 // The video ends with the last picture or title; longer audio is cut there.
 const total = () => { const v = doc.clips.filter(c => !isA(c)); return (v.length ? v : doc.clips).reduce((m, c) => Math.max(m, end(c)), 0); };
 const starter = n => ({ def: copy(STARTERS.find(s => s.name === n)), amt: 1 });
-function layout() { let t = 0; for (const c of doc.clips) if (c.lane === 'main') { c.start = t; t += len(c); } }
+function layout() { let t = 0; for (const c of doc.clips) if (c.lane === 'main') { c.start = t; t += len(c); } for (const c of doc.clips) if (c.cap) { c.start = c.in = 0; c.out = Math.max(1, t); } else if (c.link && c.lane !== 'main') follow(c, 'start'); for (const m of doc.marks || []) if (m.link) follow(m, 't'); }
+// A pin ties a layer clip or a highlight to a moment in the source footage: link = { a: media id, t: source second, w: the word said there, d: offset, at: where it was last placed }.
+// When cuts move that moment, the pinned thing moves with it. Moving it by hand changes the offset. If the moment is cut out, it stays put.
+const anchor = (l, near = 0) => doc.clips.filter(c => c.lane === 'main' && c.a === l.a && l.t >= c.in - .001 && l.t < c.out).map(c => c.start + (l.t - c.in) / c.speed).sort((a, b) => Math.abs(a - near) - Math.abs(b - near))[0];
+function follow(o, k) { const l = o.link; if (Number.isFinite(l.at) && Math.abs(o[k] - l.at) > .001) l.d += o[k] - l.at; const p = anchor(l, o[k]); if (p !== undefined) o[k] = Math.max(0, p + l.d); l.at = o[k]; }
+// The footage under a moment on the timeline, with the word being said there if the words are known.
+function footage(t) { const c = lane('main').find(c => on(c, t)), a = c && assets.get(c.a); if (!a?.dur) return null; const s = c.in + (t - c.start) * c.speed, x = a.words?.find(x => s + .05 < x[2]); return { a: c.a, t: +s.toFixed(3), w: x && s > x[1] - .4 ? x[0].replace(/[.,!?;:]+$/, '') : '', d: 0 }; }
+const pinTo = (o, k, l) => { o.link = { ...l, d: o[k] - (anchor(l, o[k]) ?? o[k]), at: o[k] }; };
+// After a cut, pinned clips that now overlap a neighbour move to a free layer.
+function untangle() { for (const c of doc.clips) if (c.link && c.lane !== 'main') { const hit = l => doc.clips.some(k => k !== c && k.lane === l && k.start < end(c) - .02 && end(k) > c.start + .02); if (hit(c.lane)) c.lane = group(c.lane).find(l => !hit(l)) || c.lane; } }
 const TEXT = { text: 'New title', size: .1, font: 'Satoshi', style: 'shadow', color: '#ffffff', bg: '#0c0c0d' };
 function sample() {
   [0, 1, 2].forEach(n => assets.set('scene' + n, { id: 'scene' + n, kind: 'gen', n, name: ['Dunes', 'Sailing', 'City'][n] + ' (sample)', w: 1080, h: 1920, done: true }));
@@ -48,6 +58,8 @@ function fixClip(k) {
   for (const [f, lo, hi] of [['speed', .25, 4], ['vol', 0, 1], ['zoom', .05, 6], ['x', -2, 2], ['y', -2, 2], ['rot', -180, 180], ['op', 0, 1], ['round', 0, 1], ['fadeIn', 0, 10], ['fadeOut', 0, 10], ['start', 0, 1e6]]) c[f] = n(k[f], base[f] ?? 0, lo, hi);
   c.fit = k.fit === 'fit' ? 'fit' : 'fill'; for (const p of ['bright', 'contrast', 'sat', 'hue']) if (k.look && Number.isFinite(k.look[p])) c.look[p] = cl(k.look[p], PROPS[p][2], PROPS[p][3]);
   c.fx = (Array.isArray(k.fx) ? k.fx : []).map(f => { const d = f?.def || [...doc.clips.flatMap(c => c.fx.map(f => f.def)), ...all()].find(e => e.name.toLowerCase() === String(f?.name ?? f).toLowerCase()); return d && { def: { ...clean(d), id: d.id }, amt: n(f.amt, 1, 0, 2) }; }).filter(Boolean);
+  const L = k.link; if (L && c.lane !== 'main' && assets.has(L.a) && Number.isFinite(L.t)) c.link = { a: String(L.a), t: n(L.t, 0, 0, 1e6), w: String(L.w || '').slice(0, 80), d: n(L.d, 0, -1e4, 1e4), ...(Number.isFinite(L.at) ? { at: L.at } : {}) };
+  if (kind === 'text' && k.cap) c.cap = { n: Math.round(n(k.cap.n, 4, 1, 12)), hi: hex(k.cap.hi, '#ffd60a') };
   if (kind === 'text') Object.assign(c, { text: String(k.text ?? '').slice(0, 2000), size: n(k.size, .1, .02, .6), font: FONTS[k.font] ? k.font : 'Satoshi', style: ['shadow', 'outline', 'box', 'none'].includes(k.style) ? k.style : 'shadow', color: hex(k.color, '#ffffff'), bg: hex(k.bg, '#0c0c0d') });
   if (kind === 'shape') Object.assign(c, { shape: SHAPES[k.shape] ? k.shape : 'rect', color: hex(k.color, '#2f5cff'), w: n(k.w, .4, .01, 3), h: n(k.h, .2, .004, 3) });
   if (kind !== 'media') { c.out -= c.in; c.in = 0; c.speed = 1; if (!OV.includes(c.lane)) c.lane = 'o1'; } else if (a?.kind === 'audio' ? !AU.includes(c.lane) : a?.kind === 'image' && AU.includes(c.lane)) c.lane = a.kind === 'audio' ? 'a1' : 'o1';
@@ -57,7 +69,7 @@ function fixClip(k) {
 function migrate(d) {
   d = copy(d); d.off ||= {}; d.media ||= [...new Set(d.clips.map(c => c.a).filter(Boolean))]; const old = d.clips.some(c => !c.kind);
   if (old) { const pack = { text: ['o3', 'o4', 'o5'], over: ['o1', 'o2'], music: AU }, ends = {}; for (const c of [...d.clips].sort((a, b) => a.start - b.start)) { c.kind = c.lane === 'text' ? 'text' : 'media'; const p = pack[c.lane]; if (p) { c.lane = p.find(l => (ends[l] ?? 0) <= c.start + .001) || p.at(-1); ends[c.lane] = Math.max(ends[c.lane] ?? 0, c.start + (c.out - c.in) / c.speed); } } }
-  d.marks = (Array.isArray(d.marks) ? d.marks : []).filter(m => Number.isFinite(m?.t)).slice(0, 200).map(m => ({ id: String(m.id || uid()), t: Math.max(0, m.t), note: String(m.note || '').slice(0, 140) }));
+  d.marks = (Array.isArray(d.marks) ? d.marks : []).filter(m => Number.isFinite(m?.t)).slice(0, 200).map(m => ({ id: String(m.id || uid()), t: Math.max(0, m.t), note: String(m.note || '').slice(0, 140), ...(m.link && Number.isFinite(m.link.t) ? { link: { a: String(m.link.a), t: +m.link.t, w: String(m.link.w || ''), d: +m.link.d || 0, ...(Number.isFinite(m.link.at) ? { at: m.link.at } : {}) } } : {}) }));
   d.clips = d.clips.map(fixClip); if (!RATIOS[d.ratio]) d.ratio = '9:16'; return d;
 }
 // Finds a place for a layer or audio clip where nothing overlaps: its own track, then a free one, then after the last clip.
@@ -69,17 +81,18 @@ function settle(c) {
 let log = [], who = 'you', logT, logs = null; const logKey = () => savedId || 'draft', logName = c => c.kind === 'text' ? `“${String(c.text).replace(/\s+/g, ' ').slice(0, 30)}”` : c.kind === 'shape' ? SHAPES[c.shape].toLowerCase() : assets.get(c.a)?.name || 'a clip';
 function note1(what, key = what) { const p = log.at(-1), t = Date.now(); if (p && p.key === key && p.by === who && t - p.t < 6e4 && key !== what) Object.assign(p, { t, what }); else log.push({ t, by: who, what, key }); if (log.length > 400) log.splice(0, log.length - 400); keepLog(); }
 function record(a, b) { if (!a) return; let p = JSON.parse(a); if (isSample()) return; if (p.name === 'Sample project') p = { name: doc.name, ratio: doc.ratio, clips: [], media: [], off: {} }; for (const e of describe(p, doc, logName, i => assets.get(i)?.name || 'a file')) note1(e.what, e.key); }
-function keepLog() { clearTimeout(logT); if (isSample()) return; try { localStorage.setItem('ved-log-' + logKey(), JSON.stringify(log)); } catch { } logT = setTimeout(() => { if (isSample()) return; const k = logKey(); logs?.doc(k).set(copy({ name: doc.name, saved: !!savedId, ratio: doc.ratio, length: +total().toFixed(1), updated: Date.now(), clips: doc.clips.length, highlights: (doc.marks || []).map(m => ({ at: m.t, note: m.note })), edits: log.map(e => ({ t: e.t, by: e.by, what: e.what })) })).catch(() => { }); if (document.body.dataset.pane === 'projects') logPane(); }, 1200); }
+function keepLog() { clearTimeout(logT); if (isSample()) return; try { localStorage.setItem('ved-log-' + logKey(), JSON.stringify(log)); } catch { } logT = setTimeout(() => { if (isSample()) return; const k = logKey(); logs?.doc(k).set(copy({ name: doc.name, saved: !!savedId, ratio: doc.ratio, length: +total().toFixed(1), updated: Date.now(), clips: doc.clips.length, highlights: (doc.marks || []).map(m => ({ at: +m.t.toFixed(2), note: m.note })), edits: log.map(e => ({ t: e.t, by: e.by, what: e.what })) })).catch(() => { }); if (document.body.dataset.pane === 'projects') logPane(); }, 1200); }
 function openLog(k) { clearTimeout(logT); try { log = JSON.parse(localStorage.getItem('ved-log-' + k)) || []; } catch { log = []; } }
 function dropLog(k) { try { localStorage.removeItem('ved-log-' + k); } catch { } logs?.doc(k).delete().catch(() => { }); }
 const asClaude = f => { who = 'Claude'; try { return f(); } finally { who = 'you'; } };
 // Highlights: moments worth remembering, shown as stars on the ruler.
-function highlight(t = T, note = '') { const L = doc.marks ||= [], i = L.findIndex(m => Math.abs(m.t - t) < .12); if (i >= 0 && !note) L.splice(i, 1); else if (i >= 0) L[i].note = note; else L.push({ id: uid(), t: +cl(t, 0, total()).toFixed(2), note }); L.sort((a, b) => a.t - b.t); commit(); return i < 0; }
-function commit() { layout(); const s = JSON.stringify(doc); if (s !== last) { undo.push(last); if (undo.length > 150) undo.shift(); redo = []; record(last, s); last = s; changed(); } refresh(); }
+function highlight(t = T, note = '') { const L = doc.marks ||= [], i = L.findIndex(m => Math.abs(m.t - t) < .12); if (i >= 0 && !note) L.splice(i, 1); else if (i >= 0) L[i].note = note; else L.push(mkMark(t, note)); L.sort((a, b) => a.t - b.t); commit(); return i < 0; }
+function mkMark(t, note) { const m = { id: uid(), t: +cl(t, 0, total()).toFixed(2), note }, l = footage(m.t); if (l) pinTo(m, 't', l); return m; }
+function commit() { layout(); untangle(); const s = JSON.stringify(doc); if (s !== last) { undo.push(last); if (undo.length > 150) undo.shift(); redo = []; record(last, s); last = s; changed(); } refresh(); }
 function changed() { dirty = true; rev++; autosave(); share(); }
 function step(a, b) { if (!a.length) return; b.push(last); last = a.pop(); doc = JSON.parse(last); note1(a === undo ? 'Undid the last change' : 'Redid a change'); if (!cur()) sel = null; changed(); refresh(); }
-function refresh() { T = cl(T, 0, total()); $('pname').value = doc.name; $('hint').hidden = !isSample() || !doc.clips.length; size(); timeline(); inspector(); side(); buttons(); status(); if (document.body.dataset.pane === 'effects') library(); invalidate(); }
-function buttons() { if (document.body.dataset.pane === 'export') { if (doc.clips.length) exportPane(); else pane('edit'); } $('undo').disabled = !undo.length; $('redo').disabled = !redo.length; const c = cur(); $('del').disabled = $('dup').disabled = !c; $('split').disabled = $('mark').disabled = !doc.clips.length; $('export').disabled = !doc.clips.length; }
+function refresh() { T = cl(T, 0, total()); $('pname').value = doc.name; $('hint').hidden = !isSample() || !doc.clips.length; size(); timeline(); inspector(); side(); wordsPane(); buttons(); status(); if (document.body.dataset.pane === 'effects') library(); invalidate(); }
+function buttons() { if (document.body.dataset.pane === 'export') { if (doc.clips.length) exportPane(); else pane('edit'); } $('undo').disabled = !undo.length; $('redo').disabled = !redo.length; const c = cur(); $('dup').disabled = !c; $('del').disabled = !c && !wsel; $('split').disabled = $('mark').disabled = !doc.clips.length; $('export').disabled = !doc.clips.length; }
 let saving = false; function status() { const s = $('status'); s.hidden = isSample() || !doc.clips.length && !savedId; s.className = !saving && savedId && !dirty ? 'ok' : ''; s.innerHTML = saving ? 'Saving' : savedId ? dirty ? 'Editing' : icon('check', 14) + 'Saved' : 'Not saved'; }
 
 /* ---------- media ---------- */
@@ -94,7 +107,7 @@ async function loadAsset(file, id = uid(), name = file.name) {
   a.dur = e.duration; a.w = e.videoWidth; a.h = e.videoHeight;
   if (!Number.isFinite(a.dur) || a.dur <= 0) throw Error('no length');
   if (kind === 'video' && !a.w) throw Error('no picture');
-  assets.set(id, a); a.ready = analyse(a).catch(() => { }).then(() => { a.done = true; timeline(); inspector(); side(); share(); }); return a;
+  assets.set(id, a); wordsFor(a); a.ready = analyse(a).catch(() => { }).then(() => { a.done = true; timeline(); inspector(); side(); share(); }); return a;
 }
 async function analyse(a) {
   const mb = await media(), input = new mb.Input({ source: new mb.BlobSource(a.file), formats: mb.ALL_FORMATS });
@@ -117,7 +130,7 @@ async function analyse(a) {
 }
 // Import always goes to the media panel. A drop on a track also places the files there.
 async function addFiles(files, at) {
-  files = [...files]; if (!files.length) return []; const got = []; toast(files.length > 1 ? `Importing ${files.length} files…` : 'Importing…');
+  files = [...files]; const js = files.filter(f => /\.json$/i.test(f.name)); files = files.filter(f => !js.includes(f)); for (const f of js) await wordFile(f); if (!files.length) return []; const got = []; toast(files.length > 1 ? `Importing ${files.length} files…` : 'Importing…');
   const first = isSample(); let bad = [];
   for (const f of files) try { const a = await loadAsset(f); if (first && !got.length) { doc = { name: 'New project', ratio: doc.ratio, off: {}, media: [], clips: [] }; sel = null; T = 0; } got.push(a); doc.media.push(a.id); pane('media', true); side(); } catch { bad.push(f.name); }
   if (got.length) { if (at) { let t = at.t; for (const a of got) { const c = place(a, at.lane, t, true); t = end(c); } } commit(); fit(); }
@@ -136,11 +149,11 @@ const PRESETS = [['Title', { text: 'Big title', size: .14, y: -.1, fx: ['Pop'] }
 const ELEMENTS = [['progress', { h: .014, y: .45 }], ['timer', { w: .22, h: .22, x: .3, y: -.36 }, 5], ['rect', { w: .6, h: .3, round: .15 }], ['circle', { w: .35, h: .35 }], ['arrow', { w: .32, h: .13, color: '#ffffff' }], ['line', { w: .6, h: .012, color: '#ffffff' }], ['frame', { w: .86, h: 1.2, round: .08, color: '#ffffff' }]];
 let kitQ = '', kitBusy = false, sideKey = '';
 // The icons at the top open a menu beside the editor. Any menu can fill the screen, and closes with Edit, its own icon or X.
-const NAMES = { media: 'Media', text: 'Text', elements: 'Elements', effects: 'Effects', settings: 'Settings', projects: 'Projects', export: 'Export' }, isFull = () => document.body.classList.contains('full');
+const NAMES = { media: 'Media', text: 'Text', words: 'Words', elements: 'Elements', effects: 'Effects', settings: 'Settings', projects: 'Projects', export: 'Export' }, isFull = () => document.body.classList.contains('full');
 function grow(on) { document.body.classList.toggle('full', on); $('pfull').innerHTML = icon(on ? 'shrink' : 'expand', 15); $('pfull').dataset.tip = on ? 'Shrink to the side' : 'Fill the screen'; $('pfull').setAttribute('aria-label', $('pfull').dataset.tip); if (on) stop(); }
 function pane(p, stay) {
   const b = document.body, was = b.dataset.pane; if (p === was) { if (stay || p === 'edit') return; p = 'edit'; } b.dataset.pane = p; if (p === 'edit') grow(false); $('pt').textContent = NAMES[p] || ''; nav.place(true); $('pb').scrollTop = 0; sideKey = ''; side();
-  if (p === 'effects') { library(); requestAnimationFrame(libLoop); } if (p === 'projects') projectsPane(); if (p === 'export') exportPane(); invalidate();
+  if (p === 'effects') { library(); requestAnimationFrame(libLoop); } if (p === 'projects') projectsPane(); if (p === 'export') exportPane(); if (p === 'words') { wKey = ''; wordsPane(); } invalidate();
 }
 // 'edit' uncovers the timeline without closing the side menu.
 const view = v => v === 'effects' ? pane('effects', true) : grow(false);
@@ -206,7 +219,7 @@ function draw(x, W, H, t, pic) {
   x.fillStyle = '#000'; x.fillRect(0, 0, W, H); const hit = [];
   for (const l of ['main', ...OV]) { if (l !== 'main' && doc.off[l]) continue; for (const c of doc.clips) if (c.lane === l && on(c, t)) {
     const o = props(c, t); let b;
-    if (c.kind === 'text') b = drawText(x, W, H, c, o); else if (c.kind === 'shape') b = drawShape(x, W, H, c, o, cl((t - c.start) / len(c), 0, 1), end(c) - t);
+    if (c.kind === 'text') { const k = c.cap ? capAt(c, t) : c; if (!k) continue; b = drawText(x, W, H, k, o); } else if (c.kind === 'shape') b = drawShape(x, W, H, c, o, cl((t - c.start) / len(c), 0, 1), end(c) - t);
     else { const a = assets.get(c.a); if (!a) continue; const p = pic(c, a, c.in + (t - c.start) * c.speed); if (p) drawPicture(x, p, p.videoWidth || p.naturalWidth || p.width, p.videoHeight || p.naturalHeight || p.height, W, H, c, o); const k = (c.fit === 'fit' ? Math.min(W / a.w, H / a.h) : Math.max(W / a.w, H / a.h)) * c.zoom; b = { x: W / 2 + c.x * W - a.w * k / 2, y: H / 2 + c.y * H - a.h * k / 2, w: a.w * k, h: a.h * k }; }
     drawFrameLayers(x, W, H, o, t); hit.push({ id: c.id, rot: c.rot || 0, ...b });
   } }
@@ -234,7 +247,7 @@ function frame(now) {
   if (playing) { T = t0 + (now - w0) / 1000; if (T >= total()) { T = total(); stop(); } }
   sync(); boxes = draw(cx, cv.width, cv.height, Math.min(T, Math.max(0, total() - .001)), live);
   const b = boxes.find(b => b.id === sel); if (b && !playing) { const p = corners(b); cx.save(); cx.strokeStyle = '#2f5cff'; cx.lineWidth = 3; cx.beginPath(); p.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.closePath(); cx.stroke(); cx.fillStyle = '#fff'; for (const [x, y] of p) { cx.beginPath(); cx.arc(x, y, 8, 0, 7); cx.fill(); cx.stroke(); } cx.restore(); }
-  head(); if (playing) invalidate();
+  head(); hear(); if (playing) invalidate();
 }
 function head() { $('time').textContent = `${fmt(T)} / ${fmt(total())}`; const x = gut() + T * pps; $('ph').style.transform = `translateX(${x}px)`; const tl = $('tl'); $('ph').style.visibility = x < tl.scrollLeft + gut() - 1 ? 'hidden' : ''; if (playing && (x > tl.scrollLeft + tl.clientWidth - 40 || x < tl.scrollLeft + gut())) tl.scrollLeft = x - gut() - 20; }
 const playIcon = () => { $('play').innerHTML = icon(playing ? 'pause' : 'play', 17); $('play').dataset.tip = playing ? 'Pause' : 'Play'; $('play').setAttribute('aria-label', $('play').dataset.tip); };
@@ -261,8 +274,8 @@ function timeline() {
       let n = nodes.get(c.id); if (!n) { n = document.createElement('div'); n.dataset.id = c.id; n.innerHTML = '<canvas></canvas><span></span><i class="a"></i><i class="b"></i>'; nodes.set(c.id, n); }
       if (n.parentNode !== tr) tr.append(n); seen.add(c.id); const w = Math.max(8, len(c) * pps - 1.5), a = assets.get(c.a), pic = c.kind === 'media' && !isA(c);
       n.className = `clip k-${isA(c) ? 'audio' : c.kind}${pic ? ' pic' : ''}${c.id === sel ? ' sel' : ''}${n.classList.contains('drag') ? ' drag' : ''}`; Object.assign(n.style, { left: c.start * pps + 'px', width: w + 'px', top: '3px', height: h - 6 + 'px' });
-      const name = (c.kind === 'text' ? c.text.replace(/\n/g, ' ') : c.kind === 'shape' ? SHAPES[c.shape] : a ? a.name : 'Missing file') + (c.fx.length ? `  · ${c.fx.map(f => f.def.name).join(', ')}` : '') + (c.speed !== 1 ? `  · ${c.speed}×` : ''); if (n.children[1].textContent !== name) n.children[1].textContent = name;
-      const sig = [w | 0, h, c.in, c.out, a?.thumbs?.length, !!a?.peaks, c.a, isA(c)].join(); if (n.sig !== sig) { n.sig = sig; strip(n.firstChild, c, a, w, h - 6); }
+      const name = (c.kind === 'text' ? c.text.replace(/\n/g, ' ') : c.kind === 'shape' ? SHAPES[c.shape] : a ? a.name : 'Missing file') + (c.fx.length ? `  · ${c.fx.map(f => f.def.name).join(', ')}` : '') + (c.speed !== 1 ? `  · ${c.speed}×` : '') + (c.link ? `  · pinned${c.link.w ? ` to “${c.link.w}”` : ''}` : ''); if (n.children[1].textContent !== name) n.children[1].textContent = name;
+      const sig = [w | 0, h, c.in, c.out, a?.thumbs?.length, !!a?.peaks, c.a, isA(c), a?.words?.length].join(); if (n.sig !== sig) { n.sig = sig; strip(n.firstChild, c, a, w, h - 6); }
     }
   }
   for (const [id, n] of nodes) if (!seen.has(id)) { n.remove(); nodes.delete(id); }
@@ -272,6 +285,8 @@ function strip(k, c, a, w, h) {
   const W = k.width = Math.min(3000, Math.max(1, Math.round(w))), x = k.getContext('2d'); k.height = h; if (!a) return; const s = W / w, A = isA(c);
   if (!A) { const pic = t => still(a, t) || a.thumbs[cl(Math.floor(t / a.dur * a.thumbs.length), 0, a.thumbs.length - 1)], tw = h * cl(a.kind === 'gen' ? .6 : a.w / a.h, .5, 1.8); for (let p = 0; p < w; p += tw) { const i = pic(c.in + (p + tw / 2) / w * (c.out - c.in)); if (!i) continue; const iw = i.naturalWidth || i.width, ih = i.naturalHeight || i.height, z = Math.max(tw / iw, h / ih); x.drawImage(i, (iw - tw / z) / 2, (ih - h / z) / 2, tw / z, h / z, p * s, 0, tw * s + 1, h); } }
   if (a.peaks) { const H = A ? h * .86 : h * .36; if (!A) { x.fillStyle = '#0c0c0d99'; x.fillRect(0, h - H, W, H); } x.fillStyle = A ? '#2dd4bf99' : '#fffc'; for (let i = 0; i < W; i += 3) { const p = Math.max(1, Math.min(1, (a.peaks[Math.floor((c.in + i / W * (c.out - c.in)) * 100)] || 0) * 3.2) * H); x.fillRect(i, A ? (h - p) / 2 : h - p, 2, p); } }
+  // Zoomed in far enough, the words sit under the frames they are said over.
+  if (c.lane === 'main' && a.words && w / len(c) >= 85) { x.fillStyle = '#0c0c0dd9'; x.fillRect(0, h - 19, W, 19); x.font = '600 12px Satoshi,sans-serif'; x.fillStyle = '#fff'; let e = -9; for (const [q, b, f] of a.words) { if (f < c.in || b > c.out) continue; const p = (b - c.in) / (c.out - c.in) * W; if (p < e + 5) continue; x.fillText(q, p, h - 6); e = p + x.measureText(q).width; } }
 }
 // Ten notches per labelled step, with a taller one in the middle. At normal zoom a step is one second, so notches are 0.1 s and the middle is the half second.
 function ruler() {
@@ -319,7 +334,7 @@ function split() {
   const b = copy(c), at = c.in + d * c.speed; b.id = uid(); c.out = at; b.in = at; b.start = T; if (!assets.get(c.a)?.dur) { b.out -= b.in; b.in = 0; }
   c.fadeOut = 0; b.fadeIn = 0; doc.clips.splice(doc.clips.indexOf(c) + 1, 0, b); sel = b.id; commit();
 }
-function del() { if (!cur()) return; doc.clips = doc.clips.filter(c => c.id !== sel); sel = null; commit(); }
+function del() { if (!cur()) return wsel && document.body.dataset.pane === 'words' ? cutSel() : undefined; doc.clips = doc.clips.filter(c => c.id !== sel); sel = null; commit(); }
 function dup() { const c = cur(); if (!c) return; const b = copy(c); b.id = uid(); b.start = end(c); doc.clips.splice(doc.clips.indexOf(c) + 1, 0, b); settle(b); sel = b.id; commit(); }
 
 /* ---------- settings panel ---------- */
@@ -332,12 +347,13 @@ function inspector() {
   else {
     const A = isA(c), M = c.kind === 'media'; sh.push(`<h2 style="overflow-wrap:anywhere">${c.kind === 'text' ? 'Text' : c.kind === 'shape' ? SHAPES[c.shape] : esc(a?.name || 'Missing file')}</h2>`);
     S('lane', 'Track', [...(M && !A ? ['main'] : []), ...(A ? AU : OV).slice(0, shownN(A ? AU : OV) + 1)].map((l, i, q) => [l, laneName(l) + (i === q.length - 1 && !lane(l).length && l !== c.lane && group(l).indexOf(l) >= shownN(group(l)) ? ' (new)' : '')]));
-    if (c.kind === 'text') { sh.push(`<label class="f">Words<textarea id="i-text" data-k="text" rows="3">${esc(c.text)}</textarea></label>`); S('font', 'Font', Object.keys(FONTS).map(f => [f, f])); S('style', 'Background', [['shadow', 'Soft shadow'], ['outline', 'Outline'], ['box', 'Solid box'], ['none', 'None']]); sh.push(`<div class="row"><label class="f">Text<input type="color" id="i-color" data-k="color" value="${esc(c.color)}"></label><label class="f">Behind<input type="color" id="i-bg" data-k="bg" value="${esc(c.bg)}"></label></div>`); R('size', 'Size', .03, .4, .005, v => Math.round(v * 1000)); }
+    if (c.kind === 'text') { sh.push(c.cap ? `<label class="f"><span>Words at a time <b>${c.cap.n}</b></span><input type="range" id="i-capn" min="1" max="8" step="1" value="${c.cap.n}" style="--p:${(c.cap.n - 1) / 7 * 100}%"></label><label class="f">Spoken word<input type="color" id="i-caph" value="${esc(c.cap.hi)}"></label>` : `<label class="f">Words<textarea id="i-text" data-k="text" rows="3">${esc(c.text)}</textarea></label>`); S('font', 'Font', Object.keys(FONTS).map(f => [f, f])); S('style', 'Background', [['shadow', 'Soft shadow'], ['outline', 'Outline'], ['box', 'Solid box'], ['none', 'None']]); sh.push(`<div class="row"><label class="f">Text<input type="color" id="i-color" data-k="color" value="${esc(c.color)}"></label><label class="f">Behind<input type="color" id="i-bg" data-k="bg" value="${esc(c.bg)}"></label></div>`); R('size', 'Size', .03, .4, .005, v => Math.round(v * 1000)); }
     if (c.kind === 'shape') { sh.push(`<label class="f">Colour<input type="color" id="i-color" data-k="color" value="${esc(c.color)}"></label>`); if (!['progress', 'timer'].includes(c.shape)) R('w', 'Width', .02, 1.8, .01, pc); R('h', c.shape === 'timer' ? 'Size' : 'Height', .005, 1.8, .005, pc); if (['rect', 'frame'].includes(c.shape)) R('round', 'Rounded corners', 0, 1, .01, pc); }
     if (M && !A) { S('fit', 'Framing', [['fill', 'Fill the frame'], ['fit', 'Show the whole picture']]); R('zoom', 'Size', .1, 4, .01, pc); if (c.lane !== 'main') R('round', 'Rounded corners', 0, 1, .01, pc); }
     if (a?.dur) { R('speed', 'Speed', .25, 4, .05, v => (+v).toFixed(2) + '×'); if (a.hasAudio !== false) R('vol', 'Volume', 0, 1, .01, pc); if (a.peaks && c.lane === 'main') sh.push('<button id="i-sil">Cut silences</button>'); }
     if (!A) { R('op', 'Opacity', 0, 1, .01, pc); R('rot', 'Rotation', -180, 180, 1, deg); } R('fadeIn', 'Fade in', 0, 3, .1, sec); R('fadeOut', 'Fade out', 0, 3, .1, sec);
     if (M && !A && hasFilter) { sh.push('<div class="sec"><h2>Colour</h2>'); for (const [k, n] of [['bright', 'Brightness'], ['contrast', 'Contrast'], ['sat', 'Saturation']]) R('look.' + k, n, 0, 2, .01, pc); sh.push('</div>'); }
+    if (c.lane !== 'main' && !c.cap) { const l = c.link || footage(c.start + .001); if (l) sh.push(`<button id="i-pin" class="${c.link ? 'ghost' : ''}">${icon('pin', 15)}${c.link ? `Unpin${l.w ? ` from “${esc(l.w)}”` : ''}` : l.w ? `Pin to “${esc(l.w)}”` : 'Pin to this frame'}</button>`); }
     if (!A) { sh.push('<div class="sec"><h2>Effects</h2>'); c.fx.forEach((f, i) => sh.push(`<div class="fxi"><div><span>${esc(f.def.name)}</span><button data-rm="${i}" aria-label="Remove ${esc(f.def.name)}">${icon('x', 15)}</button></div><label class="f"><span>Strength <b>${pc(f.amt)}</b></span><input type="range" id="i-fx${i}" data-fx="${i}" min="0" max="2" step=".05" value="${f.amt}" style="--p:${f.amt * 50}%"></label></div>`)); sh.push(`<button id="i-addfx">${icon('spark', 16)}Add effect</button><button id="i-savefx" class="ghost">Save this look as an effect</button></div>`); }
     I.innerHTML = sh.join('');
   }
@@ -348,8 +364,9 @@ function inspector() {
   });
   I.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { c.fx.splice(b.dataset.rm, 1); commit(); });
   const go = (i, f) => { if ($(i)) $(i).onclick = f; };
+  if ($('i-capn')) { $('i-capn').onchange = e => { c.cap.n = +e.target.value; commit(); }; $('i-caph').onchange = e => { c.cap.hi = e.target.value; commit(); }; }
   if ($('i-ratio')) $('i-ratio').onchange = e => { doc.ratio = e.target.value; commit(); };
-  go('i-addfx', () => { view('effects'); }); go('i-sil', () => silence(c));
+  go('i-addfx', () => { view('effects'); }); go('i-sil', () => silence(c)); go('i-pin', () => { if (c.link) delete c.link; else pinTo(c, 'start', footage(c.start + .001)); commit(); toast(c.link ? 'Pinned. It moves with that moment when you cut.' : 'Unpinned'); });
   go('i-savefx', () => { const b = {}, keys = [], tx = c.kind !== 'media'; for (const p in c.look) if (c.look[p] !== PROPS[p][1]) b[p] = c.look[p]; for (const f of c.fx) { const s = (p, v) => PROPS[p][1] + (v - PROPS[p][1]) * f.amt; for (const p in f.def.base) b[p] = ['scale', 'bright', 'contrast', 'sat', 'opacity'].includes(p) ? (b[p] ?? 1) * s(p, f.def.base[p]) : (b[p] ?? 0) + s(p, f.def.base[p]); for (const k of f.def.keys) keys.push('wave' in k ? { ...k, wave: k.wave * f.amt } : { ...k, from: s(k.p, k.from), to: s(k.p, k.to) }); }
     if (c.fadeIn) keys.push({ p: 'opacity', at: 'in', from: 0, to: 1, dur: c.fadeIn, ease: 'linear' }); if (c.fadeOut) keys.push({ p: 'opacity', at: 'out', from: 1, to: 0, dur: c.fadeOut, ease: 'linear' });
     if (!keys.length && !Object.keys(b).length) return toast('Change the colour or add an effect first'); fxEdit({ name: '', cat: tx ? 'Text' : 'Look', on: tx ? 'text' : 'clip', base: b, keys }); });
@@ -485,16 +502,98 @@ async function projectsPane() {
   P.querySelectorAll('[data-o]').forEach(b => b.onclick = async () => {
     if (!guard(b)) return; if (savedId && dirty) { clearTimeout(sT); await save(true); } const p = list.find(p => p.id === b.dataset.o); b.textContent = 'Opening…'; const bad = await openSaved(p); pane('edit'); if (bad) toast(`${bad} file${bad > 1 ? 's' : ''} couldn’t be opened`);
   });
-  P.querySelectorAll('[data-d]').forEach(b => hold(b, async () => { const p = list.find(p => p.id === b.dataset.d); clearTimeout(sT); await tx('readwrite', (ps, f) => { dropLog(p.id); ps.delete(p.id); for (const x of p.files) f.delete(p.id + '/' + x); f.delete(IDBKeyRange.bound(p.id + '/', p.id + '/\uffff')); }); if (savedId === p.id) { savedId = null; dirty = true; status(); } projectsPane(); }));
+  P.querySelectorAll('[data-d]').forEach(b => hold(b, async () => { const p = list.find(p => p.id === b.dataset.d); clearTimeout(sT); await tx('readwrite', (ps, f) => { dropLog(p.id); ps.delete(p.id); for (const x of p.files) { f.delete(p.id + '/' + x); f.delete('words/' + x); } f.delete(IDBKeyRange.bound(p.id + '/', p.id + '/\uffff')); }); if (savedId === p.id) { savedId = null; dirty = true; status(); } projectsPane(); }));
 }
 function reset(d, id) { stop(); doc = migrate(d); savedId = id; sel = null; T = 0; undo = []; redo = []; layout(); last = JSON.stringify(doc); dirty = false; const used = new Set([...doc.media, ...doc.clips.map(c => c.a)]); for (const [k, a] of assets) if (a.file && !used.has(k)) { URL.revokeObjectURL(a.url); a.input?.dispose?.(); assets.delete(k); } openLog(logKey()); rev++; share(); refresh(); fit(); AI?.load(savedId || 'draft'); }
+
+
+/* ---------- words ---------- */
+// Transcripts belong to a media file, not to the project, so undo and other projects never lose them. They come from WhisperX:
+// dropped in as its .json file, or put in the artifact's private data by Claude, where they are matched by file name.
+let wordDocs = [], inbox = null, wsel = null, wq = '', wKey = '', wHit = 0, wVer = 0, spokenKey = '', spokenList = [], capKey = '', capList = [];
+const stem = n => String(n || '').split(/[\\/]/).pop().replace(/\.[^.]+$/, '').trim().toLowerCase();
+async function wordsFor(a) { if (a.words || a.kind === 'image' || a.kind === 'gen') return; fromDocs(a); if (a.words) return; try { const r = await tx('readonly', (p, f) => f.get('words/' + a.id)); if (r?.words?.length && !a.words) { a.words = r.words; wVer++; wordsIn(); } } catch { } }
+function fromDocs(a) { if (!a.dur) return; const d = wordDocs.filter(d => stem(d.file) === stem(a.name)).sort((x, y) => (y.at || 0) - (x.at || 0))[0]; if (!d || a.wordsAt >= (d.at || 0) && a.words) return; const L = parseWords(d); if (L.length && L.at(-1)[1] <= a.dur + 1) { a.wordsAt = d.at || 0; setWords(a, L, true); } }
+function setWords(a, L, quiet) { a.words = L; wVer++; tx('readwrite', (p, f) => f.put({ key: 'words/' + a.id, words: L })).catch(() => { }); if (!isSample()) note1(`Added the words for ${a.name}`); wordsIn(); if (!quiet) toast(`${L.length} words matched to ${a.name}`); }
+function wordsIn() { wKey = ''; if (!doc) return; timeline(); inspector(); wordsPane(); invalidate(); share(); }
+async function wordFile(f) {
+  let L = []; try { L = parseWords(JSON.parse(await f.text())); } catch { } if (!L.length) return toast('That file has no word timings. In WhisperX, choose JSON output with alignment on.');
+  const all = doc.media.map(i => assets.get(i)).filter(a => a?.dur), fits = a => L.at(-1)[1] <= a.dur + 1, a = all.find(a => stem(a.name) === stem(f.name)) || (all.filter(fits).length === 1 ? all.filter(fits)[0] : null);
+  if (!a) return toast(all.length ? `Name the file like its video, for example ${stem(all[0].name)}.json` : 'Import the video first, then its words'); if (!fits(a)) return toast(`Those words run longer than ${a.name}`); setWords(a, L); pane('words', true);
+}
+// Every word still in the video, in the order it is heard, with timeline times.
+function spoken() {
+  const m = lane('main'), k = wVer + m.map(c => [c.a, c.in, c.out, c.speed].join()).join(';'); if (k === spokenKey) return spokenList; spokenKey = k; const S = [];
+  for (const c of m) { const L = assets.get(c.a)?.words; if (!L) continue; L.forEach(([w, s, e, p], i) => { const q = (s + e) / 2; if (q >= c.in && q < c.out) S.push({ w, a: c.a, i, src: s, s: c.start + Math.max(0, s - c.in) / c.speed, e: c.start + (Math.min(e, c.out) - c.in) / c.speed, p }); }); }
+  return spokenList = S;
+}
+// The nth place a phrase is heard in the finished video.
+function said(q, n = 1, media) { const S = spoken().filter(x => !media || x.a === media), h = findWords(S.map(x => [x.w]), q ?? '')[(n || 1) - 1]; return h && { ...S[h[0]], end: S[h[1]].e, text: S.slice(h[0], h[1] + 1).map(x => x.w).join(' ').replace(/[.,!?;:]+$/, '') }; }
+function speech() { const o = {}; let left = 60000; for (const i of doc.media) { const L = assets.get(i)?.words; if (!L || left < 200) continue; o[i] = lines(L, Math.min(24000, left)); left -= o[i].join('').length; } return Object.keys(o).length ? o : undefined; }
+function capAt(c, t) { const S = spoken(), k = spokenKey + '|' + c.cap.n; if (k !== capKey) { capKey = k; capList = capCards(S, c.cap.n); } const g = capList.find(g => t >= g.s - .02 && t < g.e); if (!g) return null; let hi = -1; g.w.forEach((x, i) => { if (t >= x.s - .02) hi = i; }); return { ...c, text: g.w.map(x => x.w).join(' '), hi, hic: c.cap.hi }; }
+function captions(o = {}) { let c = doc.clips.find(c => c.cap); if (!spoken().length) throw Error('The words of this video aren’t known yet'); if (!c) { c = newClip('o1', 'text', null, Math.max(1, total()), { ...TEXT, text: 'Captions', size: .075, style: 'outline', y: .27, cap: { n: 4, hi: '#ffd60a' } }); doc.clips.push(c); settle(c); c.start = 0; } if (Number.isFinite(o.words)) c.cap.n = cl(Math.round(o.words), 1, 12); if (/^#[0-9a-f]{6}$/i.test(o.color)) c.cap.hi = o.color; layout(); return c; }
+// Takes ranges of source time out of a file's clips on the main track. The first piece keeps the clip's id.
+function cutSource(a, R) {
+  R = merge(R); let cut = 0; for (const c of lane('main').filter(c => c.a === a)) {
+    let P = [[c.in, c.out]]; for (const [x, y] of R) P = P.flatMap(([s, e]) => y <= s || x >= e ? [[s, e]] : [[s, x], [y, e]].filter(([p, q]) => q - p > .1)); if (P.length === 1 && P[0][0] === c.in && P[0][1] === c.out) continue;
+    cut += (c.out - c.in - P.reduce((n, [s, e]) => n + e - s, 0)) / c.speed; doc.clips.splice(doc.clips.indexOf(c), 1, ...P.map(([x, y], n) => ({ ...copy(c), id: n ? uid() : c.id, in: x, out: y, fadeIn: n ? 0 : c.fadeIn, fadeOut: n === P.length - 1 ? c.fadeOut : 0 })));
+  } layout(); return cut;
+}
+function cutIdx(a, I) { const L = assets.get(a).words, D = assets.get(a).dur, R = []; I = [...new Set(I)].sort((x, y) => x - y); for (let n = 0; n < I.length; n++) { let m = n; while (I[m + 1] === I[m] + 1) m++; R.push(span(L, I[n], I[m], D)); n = m; } return cutSource(a, R); }
+function cutSel() { if (!wsel) return; const { a, i, j } = wsel, t = T, n = cutIdx(a, Array.from({ length: j - i + 1 }, (_, k) => i + k)); wsel = null; if (!n) return refresh(); commit(); seek(Math.min(t, total())); toast(`Cut ${n.toFixed(1)} s. Undo brings it back.`); }
+// Puts cut words back: a new piece where they belong, joined to its neighbours when they touch.
+function restore() {
+  const { a, i, j } = wsel, A = assets.get(a), [x, y] = span(A.words, i, j, A.dur), M = lane('main').filter(c => c.a === a), before = M.filter(c => c.in < x + .05).at(-1), after = M.find(c => c.in >= x - .05 && c !== before), like = before || after; if (!like) return toast('Add that clip to the main track first');
+  const s = Math.max(x, before && before.out < y ? before.out > x - .12 ? before.out : x : x), e = after && after.in < y + .12 && after.in > s ? after.in : y; if (e - s < .03) return; const c = { ...copy(like), id: uid(), in: s, out: e, fadeIn: 0, fadeOut: 0 }, at = doc.clips.indexOf(like) + (before ? 1 : 0); doc.clips.splice(at, 0, c);
+  for (let n = 0; n < doc.clips.length - 1; n++) { const p = doc.clips[n], q = doc.clips[n + 1]; if (p.lane === 'main' && q.lane === 'main' && p.a === q.a && p.a === a && Math.abs(p.out - q.in) < .002 && p.speed === q.speed && JSON.stringify([p.fx, p.look, p.zoom, p.x, p.y]) === JSON.stringify([q.fx, q.look, q.zoom, q.x, q.y])) { p.out = q.out; p.fadeOut = q.fadeOut; doc.clips.splice(n + 1, 1); n--; } }
+  commit(); const S = spoken().find(w => w.a === a && w.i === i); if (S) seek(S.s + .01); toast('Put back');
+}
+function tidyUp() {
+  const src = [...new Set(lane('main').map(c => c.a))].filter(i => assets.get(i)?.words), F = src.map(i => { const a = assets.get(i), t = tidy(a.words, a.dur), used = r => lane('main').some(c => c.a === i && r[0] < c.out - .05 && r[1] > c.in + .05); return { i, pauses: t.pauses.filter(used), fillers: t.fillers.filter(f => used(f.cut)), takes: t.takes.filter(f => used(f.cut)) }; }), all = k => F.flatMap(f => f[k].map(x => ({ a: f.i, x }))), P = all('pauses'), U = all('fillers'), K = all('takes'), sec = R => R.reduce((n, [a, b]) => n + b - a, 0).toFixed(1);
+  if (!P.length && !U.length && !K.length) return toast('Nothing to tidy: no long pauses, ums or repeated takes'); const row = (id, on, t, s = '') => `<label class="ck"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span>${t}${s ? `<small>${s}</small>` : ''}</span></label>`;
+  dialog(`<form><h2>Tidy speech</h2>${P.length ? row('w-p', true, `${P.length} long ${P.length > 1 ? 'pauses' : 'pause'}`, `${sec(P.map(p => p.x))} s of quiet`) : ''}${U.length ? row('w-u', true, `${U.length} filler ${U.length > 1 ? 'words' : 'word'}`, [...new Set(U.map(u => u.x.word))].map(esc).join(', ')) : ''}${K.map((k, n) => row('w-k' + n, k.x.sure, `Repeated take: “${esc(k.x.text)}”`, `Then you say “${esc(k.x.kept)}…”`)).join('')}<div class="row"><button class="pri">Cut</button><button type="button" class="ghost" id="d-x">Cancel</button></div></form>`);
+  $('dlg').firstChild.onsubmit = e => { e.preventDefault(); let n = 0; const ck = i => $(i)?.checked, R = [...(ck('w-p') ? P.map(p => ({ a: p.a, r: p.x })) : []), ...(ck('w-u') ? U.map(p => ({ a: p.a, r: p.x.cut })) : []), ...K.filter((k, i) => ck('w-k' + i)).map(p => ({ a: p.a, r: p.x.cut }))]; for (const i of src) n += cutSource(i, R.filter(x => x.a === i).map(x => x.r)); $('dlg').close(); wsel = null; commit(); toast(n ? `Cut ${n.toFixed(1)} s. Undo brings it back.` : 'Nothing was cut'); };
+}
+function wordsPane() {
+  if (document.body.dataset.pane !== 'words' || !doc) return; const B = $('wp'), main = [...new Set(lane('main').map(c => c.a))].map(i => assets.get(i)).filter(a => a?.dur), list = main.length ? main : doc.media.map(i => assets.get(i)).filter(a => a?.dur), S = spoken(), inn = new Set(S.map(x => x.a + x.i)), cap = doc.clips.find(c => c.cap);
+  const key = [spokenKey, wVer, list.map(a => a.id), !!cap, sel, JSON.stringify(wsel)].join('|'); if (key === wKey) return; wKey = key; const had = document.activeElement?.id === 'w-q', y = $('pb').scrollTop, some = list.some(a => a.words), c = cur();
+  B.innerHTML = `${some ? `<div class="wt"><input type="search" id="w-q" placeholder="Find a word or phrase" aria-label="Find a word or phrase" value="${esc(wq)}"><div class="row"><button id="w-cap">${icon('cc', 16)}${cap ? 'Edit captions' : 'Captions'}</button><button id="w-tidy">${icon('magic', 15)}Tidy speech</button><span id="w-n" class="note"></span></div></div>` : ''}${list.map(a => `${list.length > 1 || !a.words ? `<h3>${esc(a.name)}</h3>` : ''}${a.words ? `<p class="ws" data-a="${esc(a.id)}">${a.words.map(([w], i) => `<span data-i="${i}"${inn.has(a.id + i) ? '' : ' class="out"'}>${esc(w)}</span>`).join(' ')}</p>` : `<p class="note">No words yet. In Claude, ask “transcribe ${esc(a.name)}”, or add the .json file WhisperX makes.</p>`}`).join('') || '<p class="note">Import a video with speech, then its words show here.</p>'}${list.some(a => !a.words) ? '<button id="w-add">Add words file</button>' : ''}${wsel ? `<div class="wa">${inn.has(wsel.a + wsel.i) ? `<button id="w-cut">${icon('split', 14)}Cut</button><button id="w-star">${icon('star', 14)}Highlight</button><button id="w-title">${icon('text', 14)}Title</button>${c && c.lane !== 'main' && !c.cap ? `<button id="w-pin">${icon('pin', 14)}Pin clip here</button>` : ''}<button id="w-roll">${icon('film', 14)}B-roll</button>` : '<button id="w-back">Put back</button>'}</div>` : ''}`;
+  const go = (i, f) => { if ($(i)) $(i).onclick = f; }, at = () => S.find(x => x.a === wsel.a && x.i === wsel.i), txt = () => assets.get(wsel.a).words.slice(wsel.i, wsel.j + 1).map(x => x[0]).join(' ').replace(/[.,!?;:]+$/, ''), here = () => { const x = at(); return { a: x.a, t: x.src, w: txt().slice(0, 80), d: 0 }; };
+  go('w-cap', () => { try { const c = captions(); sel = c.id; commit(); pane('settings', true); } catch (e) { toast(e.message); } }); go('w-tidy', tidyUp); go('w-add', () => $('file').click()); go('w-cut', cutSel); go('w-back', restore);
+  go('w-star', () => { const x = at(), m = mkMark(x.s, txt()); m.link = { ...here(), at: m.t = x.s }; (doc.marks ||= []).push(m); doc.marks.sort((a, b) => a.t - b.t); commit(); toast('Highlighted'); });
+  go('w-roll', () => { const x = at(), m = mkMark(x.s, 'B-roll: ' + txt()); m.link = { ...here(), at: m.t = x.s }; (doc.marks ||= []).push(m); doc.marks.sort((a, b) => a.t - b.t); commit(); toast('Marked for B-roll. In Claude, ask “make my B-roll”.'); });
+  go('w-title', () => { const x = at(), e = S.find(q => q.a === wsel.a && q.i === wsel.j) || x, k = newClip('o1', 'text', null, Math.max(1.2, e.e - x.s + .5), { ...TEXT, text: txt(), size: .12, y: -.1, start: x.s, fx: [starter('Pop')] }); k.link = here(); doc.clips.push(k); settle(k); k.start = x.s; k.link.at = x.s; sel = k.id; commit(); seek(x.s + .3); toast('Title pinned to those words'); });
+  go('w-pin', () => { const x = at(), k = cur(); k.start = x.s; k.link = { ...here(), at: x.s }; commit(); seek(x.s + .05); toast(`Pinned to “${txt()}”`); });
+  if ($('w-q')) { $('w-q').oninput = e => { wq = e.target.value; wHit = -1; hunt(); }; $('w-q').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); hunt(e.shiftKey ? -1 : 1); } }; if (had) { $('w-q').focus(); } } hunt(); shade(); $('pb').scrollTop = y; wNow = null; hear();
+}
+function shade() { const B = $('wp'); B.querySelectorAll('.on').forEach(n => n.classList.remove('on')); if (wsel) { const p = B.querySelector(`[data-a="${CSS.escape(wsel.a)}"]`); if (p) for (let i = wsel.i; i <= wsel.j; i++) p.children[i]?.classList.add('on'); } }
+function hunt(step) {
+  const B = $('wp'), H = []; B.querySelectorAll('.hit').forEach(n => n.classList.remove('hit')); if (!$('w-n')) return; if (!wq.trim()) { $('w-n').textContent = ''; return; }
+  for (const p of B.querySelectorAll('.ws')) for (const [i, j] of findWords(assets.get(p.dataset.a).words, wq, true)) { H.push({ a: p.dataset.a, i, j, p }); for (let k = i; k <= j; k++) p.children[k].classList.add('hit'); }
+  $('w-n').textContent = H.length ? `${H.length} found` : 'Not said'; if (step && H.length) { wHit = ((wHit ?? -1) + step + H.length) % H.length; const { a, i, j } = H[wHit]; pick(a, i, j); $('wp').querySelector(`[data-a="${CSS.escape(a)}"]`)?.children[i].scrollIntoView({ block: 'center' }); }
+}
+function pick(a, i, j = i) { wsel = { a, i, j }; const x = spoken().find(x => x.a === a && x.i === i); if (x) { stop(); seek(x.s + .01); } if (cur()?.lane === 'main') sel = null; refresh(); }
+$('wp').addEventListener('pointerdown', e => {
+  const n = e.target.closest('.ws span'); if (!n || e.button) return; const a = n.parentNode.dataset.a, i = +n.dataset.i; if (e.shiftKey && wsel?.a === a) { e.preventDefault(); return pick(a, Math.min(i, wsel.i), Math.max(i, wsel.j)); } if (e.pointerType !== 'touch') e.preventDefault(); let j = i, mv = false;
+  const x0 = e.clientX, y0 = e.clientY; drag(e, v => { if (e.pointerType === 'touch') return; const m = document.elementFromPoint(v.clientX, v.clientY)?.closest?.('.ws span'); if (m && m.parentNode.dataset.a === a && +m.dataset.i !== j) { j = +m.dataset.i; mv = true; wsel = { a, i: Math.min(i, j), j: Math.max(i, j) }; shade(); } }, v => { if (v.type !== 'pointerup' || e.pointerType === 'touch' && Math.hypot(v.clientX - x0, v.clientY - y0) > 8) return; if (!mv && wsel?.a === a && wsel.i === i && wsel.j === i) { wsel = null; return refresh(); } pick(a, Math.min(i, j), Math.max(i, j)); });
+});
+// Lights up the word being heard.
+let wNow = null; function hear() { if (document.body.dataset.pane !== 'words') return; const S = spoken(); let lo = 0, hi = S.length; while (lo < hi) { const m = lo + hi >> 1; if (S[m].s <= T + .02) lo = m + 1; else hi = m; } const x = S[lo - 1], n = x && T < x.e + .3 ? $('wp').querySelector(`[data-a="${CSS.escape(x.a)}"]`)?.children[x.i] : null; if (n === wNow) return; wNow?.classList.remove('now'); wNow = n; if (n) { n.classList.add('now'); if (playing) { const r = n.getBoundingClientRect(), b = $('pb').getBoundingClientRect(); if (r.bottom > b.bottom - 60 || r.top < b.top + 90) n.scrollIntoView({ block: 'center' }); } } }
+// Finished B-roll or sound that Claude left for this editor: { asset, name, project_id?, at_word?: { phrase, nth, media, offset }, start?, lane?, clip?: { fields } }.
+let taking = false; async function receive(docs) {
+  if (taking || !docs.length) return; taking = true; for (const d of docs) { const e = copy(d.data()); if (e.failed || !/^[\w-]+$/.test(e.asset || '')) continue; if (e.project_id ? e.project_id !== logKey() : isSample()) continue;
+    try { const r = await fetch('/_blob/' + e.asset); if (!r.ok) throw Error('download ' + r.status); const b = await r.blob(), a = await bridge.addAsset(new File([b], String(e.name || 'B-roll.mp4').slice(0, 80), { type: b.type || 'video/mp4' })); await inbox.doc(d.id).delete(); let f = [];
+      if (e.at_word || Number.isFinite(e.start)) { const lane = LANES.includes(e.lane) ? e.lane : a.kind === 'audio' ? 'a1' : 'o1'; f = bridge.apply([{ op: 'add', at_word: e.at_word, clip: { fit: 'fill', zoom: 1, vol: a.kind === 'audio' ? .7 : 0, ...e.clip, kind: 'media', a: a.id, lane, in: 0, out: a.dur ?? 4, start: +e.start || 0 } }]).failed; }
+      toast(f.length ? `${a.name} is in your media. ${f[0].replace(/^op \d+: /, '')}.` : `Claude added ${a.name}`); } catch (x) { inbox.doc(d.id).set({ ...e, failed: String(x?.message || x).slice(0, 200) }).catch(() => { }); toast('Claude sent a clip, but it couldn’t be opened here'); } }
+  taking = false;
+}
 
 /* ---------- effects library ---------- */
 let AI = null, mine = [], store = null, cat = 'All', cards = [];
 const LS = 'video-editor-effects', all = () => [...mine, ...STARTERS];
 async function connect() {
   try { mine = JSON.parse(localStorage.getItem(LS) || '[]').map(d => ({ ...clean(d), id: String(d.id) })); } catch { } library();
-  if (!window.claude?.use) return; const db = await window.claude.use('db').catch(() => null); if (!db) return note(); store = db.collection('effects'); link = db.collection('live'); logs = db.collection('projects'); share(); if (log.length) keepLog(); link.doc('edit').onSnapshot(d => { const e = d.exists ? copy(d.data()) : null; if (e?.id !== asked?.id) offer(e); }, () => { });
+  if (!window.claude?.use) return; const db = await window.claude.use('db').catch(() => null); if (!db) return note(); store = db.collection('effects'); link = db.collection('live'); logs = db.collection('projects'); db.collection('words').onSnapshot(s => { wordDocs = s.docs.map(d => d.data()); for (const a of assets.values()) fromDocs(a); }, () => { }); inbox = db.collection('incoming'); inbox.onSnapshot(s => receive(s.docs), () => { }); share(); if (log.length) keepLog(); link.doc('edit').onSnapshot(d => { const e = d.exists ? copy(d.data()) : null; if (e?.id !== asked?.id) offer(e); }, () => { });
   store.onSnapshot(s => { mine = s.docs.map(d => ({ ...clean(d.data()), id: d.id, at: +d.data().at || 0 })).sort((a, b) => b.at - a.at); library(); }, () => { store = null; note(); });
 }
 function note() { $('libnote').textContent = 'New effects are being kept in this browser only. Use Export library to back them up.'; }
@@ -541,9 +640,9 @@ $('fxnew').onclick = () => fxEdit({ name: '', cat: 'Motion', on: 'clip' }); $('q
 /* ---------- working with Claude ---------- */
 // The page writes the timeline (never footage) to live/state. Claude reads it from the chat and leaves a suggestion in live/edit:
 // { id, note, name?, ratio?, off?, clips: [...] } with clips in the same format. Nothing changes until it is applied here.
-const state = () => copy({ rev, project_id: logKey(), highlights: (doc.marks || []).map(m => ({ at: m.t, note: m.note })), recent_edits: log.slice(-15).map(e => ({ by: e.by, what: e.what })), updated: Date.now(), playhead: +T.toFixed(2), length: +total().toFixed(2), project: { name: doc.name, ratio: doc.ratio, off: doc.off, clips: doc.clips.map(c => ({ ...c, fx: c.fx.map(f => ({ name: f.def.name, amt: f.amt })) })) }, effects: all().map(d => d.name), media: doc.media.map(i => assets.get(i)).filter(Boolean).map(a => ({ id: a.id, name: a.name, kind: a.kind, dur: a.dur ?? null, w: a.w, h: a.h, sound: loud(a) })) });
+const state = () => copy({ rev, project_id: logKey(), highlights: (doc.marks || []).map(m => ({ at: +m.t.toFixed(2), note: m.note, ...(m.link?.w ? { word: m.link.w } : {}) })), speech: speech(), recent_edits: log.slice(-15).map(e => ({ by: e.by, what: e.what })), updated: Date.now(), playhead: +T.toFixed(2), length: +total().toFixed(2), project: { name: doc.name, ratio: doc.ratio, off: doc.off, clips: doc.clips.map(c => ({ ...c, fx: c.fx.map(f => ({ name: f.def.name, amt: f.amt })) })) }, effects: all().map(d => d.name), media: doc.media.map(i => assets.get(i)).filter(Boolean).map(a => ({ id: a.id, name: a.name, kind: a.kind, dur: a.dur ?? null, w: a.w, h: a.h, sound: loud(a) })) });
 
-const highlightQuiet = (t, note) => { const L = doc.marks ||= [], m = L.find(m => Math.abs(m.t - t) < .12); if (m) m.note = note || m.note; else L.push({ id: uid(), t: +cl(t, 0, total()).toFixed(2), note }); L.sort((a, b) => a.t - b.t); };
+const highlightQuiet = (t, note) => { const L = doc.marks ||= [], m = L.find(m => Math.abs(m.t - t) < .12); if (m) m.note = note || m.note; else L.push(mkMark(t, note)); L.sort((a, b) => a.t - b.t); };
 // What the Claude panel may do to the project.
 const bridge = {
   toast, putFx, chat: o => chat(o), kit, kitCode, findKit, kitSay, state: () => { const s = state(); if (cur()) s.selected = sel; s.saved_effects = mine.slice(0, 40).map(d => ({ name: d.name, base: d.base, keys: d.keys })); return s; }, snapshot: () => last,
@@ -551,8 +650,14 @@ const bridge = {
   apply(ops) {
     const failed = []; let done = 0; ops = Array.isArray(ops) ? ops : []; const at = (c, i, t) => { const m = lane('main').filter(k => k !== c), n = Number.isFinite(i) ? cl(i, 0, m.length) : Number.isFinite(t) ? m.filter(k => k.start + len(k) / 2 <= t).length : m.length; doc.clips = [...m.slice(0, n), c, ...m.slice(n), ...doc.clips.filter(k => k.lane !== 'main' && k !== c)]; layout(); };
     ops.forEach((o, i) => { try {
+      let pin = null; if (o.at_word) { const q = o.at_word, h = said(q.phrase ?? q.word, q.nth, q.media); if (!h) throw Error(`“${q.phrase ?? q.word}” isn’t said in the video`); pin = { a: h.a, t: h.src, w: h.text, d: +q.offset || 0 }; const t = Math.max(0, h.s + pin.d); o = { ...o, at: t, start: t, clip: o.clip && { ...o.clip, start: t } }; }
       const c = doc.clips.find(c => c.id === o.id), put = k => { if (k.kind === 'media' && !assets.has(k.a)) throw Error('unknown media id'); return k; };
-      if (o.op === 'add') { const w = o.clip || {}, k = put(fixClip({ ...w, id: uid(), lane: w.lane || (w.kind === 'media' || !w.kind ? 'main' : 'o1') })); if (k.lane === 'main') at(k, o.index, w.start); else { doc.clips.push(k); settle(k); } }
+      if (o.op === 'add') { const w = o.clip || {}, k = put(fixClip({ ...w, id: uid(), lane: w.lane || (w.kind === 'media' || !w.kind ? 'main' : 'o1') })); if (k.lane === 'main') at(k, o.index, w.start); else { doc.clips.push(k); settle(k); if (pin) { k.start = o.at; k.link = { ...pin, at: o.at }; } layout(); } }
+      else if (o.op === 'pin') { if (!c || c.lane === 'main') throw Error('only layer and audio clips can be pinned'); if (pin) { c.start = o.at; settle(c); c.start = o.at; c.link = { ...pin, at: o.at }; } else { const l = footage(c.start + .001); if (!l) throw Error('no footage under it'); pinTo(c, 'start', l); } layout(); }
+      else if (o.op === 'unpin') { if (!c) throw Error('no clip with that id'); delete c.link; }
+      else if (o.op === 'cut_words') { const L = spoken(), H = findWords(L.map(x => [x.w]), o.phrase), G = o.all ? H : H.slice((o.nth || 1) - 1, o.nth || 1); if (!G.length) throw Error(`“${o.phrase}” isn’t said in the video`); const by = new Map(); for (const [x, y] of G) for (let z = x; z <= y; z++) { const w = L[z]; if (!by.has(w.a)) by.set(w.a, []); by.get(w.a).push(w.i); } for (const [a, I] of by) cutIdx(a, I); }
+      else if (o.op === 'cut_source') { if (!assets.has(o.media) || !(o.to > o.from)) throw Error('needs media, from and to'); cutSource(o.media, [[+o.from, +o.to]]); }
+      else if (o.op === 'captions') { captions(o); }
       else if (o.op === 'highlight') { if (!Number.isFinite(o.at)) throw Error('needs at'); highlightQuiet(o.at, String(o.note || '').slice(0, 140)); }
       else if (o.op === 'unhighlight') { const n = (doc.marks || []).length; doc.marks = (doc.marks || []).filter(m => Math.abs(m.t - o.at) > .12); if (doc.marks.length === n) throw Error('no highlight there'); }
       else if (o.op === 'project') { if (o.name) doc.name = String(o.name).slice(0, 60); if (RATIOS[o.ratio]) doc.ratio = o.ratio; }
@@ -564,6 +669,8 @@ const bridge = {
     } catch (e) { failed.push(`op ${i + 1}: ${e.message}`); } });
     if (done) { if (!cur()) sel = null; view('edit'); asClaude(commit); } return { done, failed, length: +total().toFixed(2), clips: doc.clips.map(c => ({ id: c.id, lane: c.lane, what: c.kind === 'text' ? c.text.slice(0, 30) : c.kind === 'shape' ? c.shape : assets.get(c.a)?.name, start: +c.start.toFixed(2), end: +end(c).toFixed(2) })) };
   },
+  tidySpeech(o) { const n = {}; let cut = 0; for (const i of new Set(lane('main').map(c => c.a))) { const a = assets.get(i); if (!a?.words) continue; const t = tidy(a.words, a.dur, cl(+o.longer_than || .6, .25, 5)), R = [...(o.pauses === false ? [] : t.pauses), ...(o.fillers === false ? [] : t.fillers.map(f => f.cut)), ...(o.repeats ? t.takes.filter(k => k.sure || o.repeats === 'all').map(k => k.cut) : [])]; cut += cutSource(i, R); n.possible_repeats = [...(n.possible_repeats || []), ...t.takes.map(k => ({ media: i, from: k.cut[0], to: k.cut[1], earlier: k.text, later: k.kept }))]; } if (n.possible_repeats === undefined) throw Error('The words of this video aren’t known yet'); view('edit'); asClaude(commit); return { removed: +cut.toFixed(1), ...n }; },
+  findWords(q) { const S = spoken(); return findWords(S.map(x => [x.w]), q).slice(0, 60).map(([i, j], n) => ({ nth: n + 1, start: +S[i].s.toFixed(2), end: +S[j].e.toFixed(2), media: S[i].a, source: S[i].src, around: S.slice(Math.max(0, i - 4), j + 5).map(x => x.w).join(' ') })); },
   cutPauses(id, g) {
     const c = doc.clips.find(c => c.id === id), a = c && assets.get(c.a); if (!c || c.lane !== 'main') throw Error('That clip isn’t on the main track'); if (!a?.peaks) throw Error('That clip has no sound to go by'); const seg = [];
     for (const [s, e] of loud(a)) { const x = Math.max(c.in, s - .08), y = Math.min(c.out, e + .1); if (y - x < .1) continue; const p = seg.at(-1); if (p && x - p[1] < g - .18) p[1] = y; else seg.push([x, y]); }
@@ -618,7 +725,7 @@ document.addEventListener('pointerover', e => { if (e.pointerType !== 'touch') t
 /* ---------- controls ---------- */
 const mac = /Mac|iP/.test(navigator.platform || ''), ctl = mac ? '⌘' : 'Ctrl ';
 for (const [i, ic, t, k] of [['split', 'split', 'Split at playhead', 'S'], ['dup', 'copy', 'Duplicate', 'D'], ['del', 'trash', 'Delete', 'Del'], ['mark', 'star', 'Highlight this moment', 'M'], ['undo', 'undo', 'Undo', ctl + 'Z'], ['redo', 'redo', 'Redo', ctl + (mac ? '⇧Z' : 'Y')], ['zout', 'minus', 'Zoom out', ''], ['zin', 'plus', 'Zoom in', ''], ['zfit', 'fit', 'Fit everything', 'F']]) { const b = $(i); b.innerHTML = icon(ic); b.dataset.tip = t; if (k) b.dataset.key = k; b.setAttribute('aria-label', t); }
-$('nav').insertAdjacentHTML('beforeend', [['edit', 'Edit', 'pencil'], ['media', 'Media', 'image'], ['text', 'Text', 'text'], ['elements', 'Elements', 'elements'], ['effects', 'Effects', 'magic'], ['settings', 'Settings', 'gear'], 0, ['projects', 'Projects', 'folder'], ['save', 'Save', 'save'], ['export', 'Export', 'export']].map(t => t ? `<button id="${{ projects: 'projects', save: 'save', export: 'export' }[t[0]] || 'tab-' + t[0]}" data-p="${t[0]}" data-tip="${t[1]}" aria-label="${t[1]}">${icon(t[2], 17)}</button>` : '<s></s>').join(''));
+$('nav').insertAdjacentHTML('beforeend', [['edit', 'Edit', 'pencil'], ['media', 'Media', 'image'], ['text', 'Text', 'text'], ['words', 'Words', 'words'], ['elements', 'Elements', 'elements'], ['effects', 'Effects', 'magic'], ['settings', 'Settings', 'gear'], 0, ['projects', 'Projects', 'folder'], ['save', 'Save', 'save'], ['export', 'Export', 'export']].map(t => t ? `<button id="${{ projects: 'projects', save: 'save', export: 'export' }[t[0]] || 'tab-' + t[0]}" data-p="${t[0]}" data-tip="${t[1]}" aria-label="${t[1]}">${icon(t[2], 17)}</button>` : '<s></s>').join(''));
 $('pclose').innerHTML = icon('x', 15); $('pclose').onclick = () => pane('edit'); $('pfull').onclick = () => { grow(!isFull()); if (document.body.dataset.pane === 'effects') library(); }; $('fximport').innerHTML = icon('upload', 16); $('fxexport').innerHTML = icon('export', 16);
 const nav = tabs($('nav'), b => b.findIndex(x => x.dataset.p === document.body.dataset.pane)); $('nav').querySelectorAll('button').forEach(b => b.onclick = () => b.dataset.p === 'save' ? save() : pane(b.dataset.p));
 const chat = o => { document.body.classList.toggle('chat', o); if (o) { if (!matchMedia('(pointer:coarse)').matches) $('ai-t').focus({ preventScroll: true }); } else $('ai-open').focus({ preventScroll: true }); }; $('ai-open').innerHTML = icon('chat', 20); $('ai-open').onclick = () => chat(true); addEventListener('keydown', e => { if (e.key === 'Escape' && !$('dlg').open) document.body.classList.contains('chat') ? chat(false) : isFull() ? grow(false) : 0; });
@@ -635,5 +742,5 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { if (e.key === ' ' && e.target.tagName === 'BUTTON' && !$('dlg').open && !isFull()) e.preventDefault(); });
 new ResizeObserver(() => { timeline(); invalidate(); }).observe($('tl'));
-sample(); last = JSON.stringify(doc); T = 4.6; playIcon(); refresh(); fit(); { const m = laneEl.main; $('tl').scrollTop = Math.max(0, m.offsetTop + m.offsetHeight + 60 - $('tl').clientHeight); } AI = initAI(bridge); connect(); resume(); loadKit().then(due => { sideKey = ''; side(); if (due) syncKit(true); });
+sample(); last = JSON.stringify(doc); T = 4.6; playIcon(); refresh(); fit(); { const m = laneEl.main; $('tl').scrollTop = Math.max(0, m.offsetTop + m.offsetHeight + 60 - $('tl').clientHeight); } AI = initAI(bridge); connect(); for (const a of assets.values()) wordsFor(a); resume(); loadKit().then(due => { sideKey = ''; side(); if (due) syncKit(true); });
 Promise.all(Object.entries(FONTS).map(([f, w]) => document.fonts.load(`${w} 40px "${f}"`))).then(() => { nav.place(); timeline(); invalidate(); }, () => { });

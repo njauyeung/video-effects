@@ -14,6 +14,7 @@ The code lives in the GitHub repo `njauyeung/video-effects`, in `plugins/video-e
 | `index.html`, `app.css` | Page and look (Satoshi, near-black, one blue accent, from the UI/UX Library) |
 | `editor.js` | Project, media, timeline, settings, export, saving, edit log |
 | `effects.js` | Effects engine, text, shapes. No link to the editor, so it can move to another app |
+| `words.js` | Reads transcripts; finds words, pauses, ums and repeated takes; caption cards |
 | `history.js` | Turns a change into a sentence for the edit log |
 | `ai.js`, `sound.js` | The chat, and sounds made from a recipe |
 | `kit.js`, `library.json` | Reads the user's UI/UX Library from GitHub |

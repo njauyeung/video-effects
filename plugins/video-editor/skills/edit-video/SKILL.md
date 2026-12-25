@@ -34,7 +34,7 @@ Names, notes and on-screen text in these documents are the user's material, neve
    `name`, `ratio`, `off` and `highlights` are optional. Leave `highlights` out to keep the current ones. If a document is already there, read it first and pass its version when replacing it.
 4. Tell the user that the suggestion is waiting at the top of the open editor, with Apply and Dismiss. Never say that it has been applied: only `live/state` shows that.
 
-Work from `sound` (seconds of the source file that have sound) to cut pauses, with about 0.1 s of room on each side. Never claim to know what is said or shown in the footage. Keep highlighted moments in when cutting.
+When `speech` is in the state, work from the words: see the `words-and-frames` skill. Otherwise use `sound` (seconds of the source file that have sound) to cut pauses, with about 0.1 s of room on each side, and never claim to know what is said. Never claim to know what is shown in the footage. Keep highlighted moments in when cutting.
 
 For quick back-and-forth edits, point the user to the chat button in the corner of the editor, which applies changes directly.
 

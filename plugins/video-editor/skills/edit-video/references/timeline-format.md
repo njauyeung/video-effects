@@ -10,6 +10,10 @@ Times are seconds. Lanes: "main" clips sit end to end in list order (their start
 
 **Media:** a (media id), fit "fill" or "fit" (fit shows the whole picture; for picture in picture use fit "fit", zoom about .4 and x, y), round 0-1.
 
+**Pinned clips:** link {a (media id), t (second in that file), w (the word said there), d (offset in seconds)} on a layer or audio clip keeps it on that moment when the main track is cut. Keep `link` and `at` as they are on clips you leave alone.
+
+**Captions:** a text clip with cap {n (words at a time), hi (colour of the spoken word)} draws the spoken words by itself across the whole video.
+
 **Text:** text, size (fraction of the short side: title .12-.16, caption .065-.08), font (Satoshi, Instrument Sans, Anton, Playfair Display, Space Mono, Caveat), style (shadow, outline, box, none), color and bg as #rrggbb. Text wraps at 88% of the frame width. Keep vertical video text between y -.36 and .32, clear of the app's own buttons.
 
 **Shape:** shape (rect, circle, line, arrow, frame, progress, timer), color, w and h (fraction of the short side), round. A progress bar should last the whole video.

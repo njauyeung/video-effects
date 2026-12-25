@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Video editor</title>
-<meta name="claude:search" content="A video editor that runs in the browser. Import footage, pictures and audio into one media panel, trim pieces, and arrange them on a main track with up to five overlay layers and five audio tracks added as needed. Add titles, shapes and a progress bar, cut silences, apply effects, and export an MP4. One row of icons at the top opens a side menu of media, text, elements, effects or settings that can expand to the full screen, and a small corner chat with Claude edits the timeline and makes effects and sounds on request. It also has a library of reusable effects. Near-black interface with one blue accent, similar to CapCut or Premiere.">
+<meta name="claude:search" content="A video editor that runs in the browser. Import footage, pictures and audio into one media panel, trim pieces, and arrange them on a main track with up to five overlay layers and five audio tracks added as needed. Add titles, shapes and a progress bar, find, cut and caption speech word by word, pin titles and B-roll to spoken words, cut silences, apply effects, and export an MP4. One row of icons at the top opens a side menu of media, text, elements, effects or settings that can expand to the full screen, and a small corner chat with Claude edits the timeline and makes effects and sounds on request. It also has a library of reusable effects. Near-black interface with one blue accent, similar to CapCut or Premiere.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@700&family=Instrument+Sans:wght@400;500;600;700&family=Playfair+Display:wght@700&family=Space+Mono:wght@700&display=swap">
 <link rel="stylesheet" href="app.css"></head><body data-pane="edit">
@@ -13,7 +13,7 @@
 <main id="edit">
   <section id="panel" aria-labelledby="pt">
     <div class="ph"><h2 id="pt"></h2><button id="pfull" class="ib"></button><button id="pclose" class="ib" aria-label="Close menu" data-tip="Close"></button></div>
-    <div id="pb"><div id="side"></div><div id="insp"></div>
+    <div id="pb"><div id="side"></div><div id="insp"></div><div id="wp"></div>
       <div id="lib"><p id="libnote" class="note"></p>
         <div class="row"><input id="q" type="search" placeholder="Search effects" aria-label="Search effects"><button id="fxnew" class="pri" aria-label="New effect">New</button><button id="fximport" class="ib" data-tip="Import effects" aria-label="Import effects"></button><button id="fxexport" class="ib" data-tip="Export all effects" aria-label="Export all effects"></button></div>
         <div class="row" id="cats"></div><div id="cards"></div></div>
@@ -25,7 +25,7 @@
   <div id="tl"><div id="tc"><canvas id="ruler" height="34"></canvas><div id="lanes"></div><i id="snapline" hidden></i><i id="ph"></i></div></div>
   <div id="grip" role="separator" aria-label="Resize timeline"></div>
 </main>
-<input type="file" id="file" multiple hidden accept="video/*,image/*,audio/*"><input type="file" id="jfile" accept=".json,application/json" hidden>
+<input type="file" id="file" multiple hidden accept="video/*,image/*,audio/*,.json,application/json"><input type="file" id="jfile" accept=".json,application/json" hidden>
 <div class="menu" id="menu" role="menu"></div><div id="tip" role="tooltip"></div>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div>
 <script type="module" src="editor.js"></script>

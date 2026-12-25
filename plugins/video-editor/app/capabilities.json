@@ -1,11 +1,48 @@
 {
   "downloads": {},
-  "sample": { "images": true, "webSearch": true },
+  "sample": {
+    "images": true,
+    "webSearch": true
+  },
   "dictation": {},
-  "mcp": { "servers": [{ "server": "Firecrawl", "tools": ["firecrawl_scrape"] }] },
-  "db": { "rules": [
-    { "path": "effects", "read": "view", "write": "admin" },
-    { "path": "live", "read": "admin", "write": "admin" },
-    { "path": "projects", "read": "admin", "write": "admin" }
-  ] }
+  "mcp": {
+    "servers": [
+      {
+        "server": "Firecrawl",
+        "tools": [
+          "firecrawl_scrape"
+        ]
+      }
+    ]
+  },
+  "db": {
+    "rules": [
+      {
+        "path": "effects",
+        "read": "view",
+        "write": "admin"
+      },
+      {
+        "path": "live",
+        "read": "admin",
+        "write": "admin"
+      },
+      {
+        "path": "projects",
+        "read": "admin",
+        "write": "admin"
+      },
+      {
+        "path": "words",
+        "read": "admin",
+        "write": "admin"
+      },
+      {
+        "path": "incoming",
+        "read": "admin",
+        "write": "admin"
+      }
+    ]
+  },
+  "assets": {}
 }

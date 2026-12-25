@@ -15,6 +15,12 @@ Everything uploaded to this repo, newest first. Updated every time an effect is 
 
 ## Changelog
 
+### 2026-12-25: Words connected to frames (plugin 0.2.0)
+- New **Words** menu in the Claude editor: the transcript of your video from WhisperX. Search, jump to a frame, cut words, put them back.
+- Titles, clips and highlights can be pinned to a word and follow it through later cuts. Captions follow the cuts too.
+- **Tidy speech** finds long pauses, filler words and repeated takes, and asks before cutting.
+- New skills: `words-and-frames` (WhisperX, FFmpeg) and `make-broll` (HyperFrames). Scripts: `transcribe.sh`, `words.py`, `cut.py`. Template: `templates/broll`.
+
 ### 2026-12-24: Video editor for Claude (plugin 0.1.0)
 - Added `plugins/video-editor/`: the editor that runs as a Claude artifact, with its full source in `app/`, plus three skills (edit by chat, project history, keep the code in step).
 - Editor: main track + 5 layers + 5 audio tracks, media bin with trimmer, effects, titles, shapes, cut silences, in-browser MP4 export, Claude chat, pieces from the UI/UX Library.
