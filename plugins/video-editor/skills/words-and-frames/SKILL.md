@@ -7,9 +7,11 @@ description: This skill should be used when the user wants to work with what is 
 
 WhisperX times every spoken word. The editor uses those times to find, cut, caption and pin. A pinned title, clip or highlight stays with its word when later cuts move it.
 
-Find the editor and read `live/state` as the `edit-video` skill describes. In the state, `speech` holds what is said in each media file, as lines that start with their second in the source file. If it is there, skip to "Edit by word".
+Find the editor and read `live/state` as the `edit-video` skill describes. In the state, `sounds_heard` names sounds as [name, start, end, confidence] and `speech` holds what is said in each media file, as lines that start with their second in the source file. If it is there, skip to "Edit by word".
 
 ## Transcribe
+
+The quickest way is inside the editor: Words, then "Listen for words and sounds" (English, on the device, 157 MB the first time). Use WhisperX below for other languages or when that transcript is not good enough.
 
 1. Get the footage. It never leaves the user's browser, so ask for the file, or use it from their computer when this session can reach it. File names must match the ones in `media`.
 2. Run `sh ${CLAUDE_PLUGIN_ROOT}/scripts/transcribe.sh video.mov`. It needs FFmpeg and uv. Add a model name for hard audio (`medium`, `large-v3`) and a language code if it is known. The first run downloads the tools and speech models (a few GB) and is slow; later runs are not.

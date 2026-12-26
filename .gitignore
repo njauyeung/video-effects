@@ -6,3 +6,6 @@ dist/
 effects/*/out.mp4
 *.log
 .DS_Store
+plugins/video-editor/app/models/*.bin
+plugins/video-editor/app/models/*.wasm
+plugins/video-editor/app/ort*.mjs

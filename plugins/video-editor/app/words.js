@@ -24,7 +24,7 @@ export function findWords(L, q, loose) {
 }
 // The piece of the source to take out so words i to j go, with a little air left around their neighbours.
 export function span(L, i, j, dur = Infinity) { const p = L[i - 1], n = L[j + 1], air = g => Math.min(.08, Math.max(0, g) / 2); return [p ? Math.min(L[i][1], p[2] + air(L[i][1] - p[2])) : Math.max(0, L[i][1] - .05), n ? Math.max(L[i][1] + .02, n[1] - air(n[1] - L[j][2])) : Math.min(dur, L[j][2] + .1)]; }
-const UM = /^(u+m+|u+h+m*|e+r+m*|h+m+|m+h*m+|a+h+)$/;
+const UM = /^(u|u+m+|u+h+m*|e+r+m*|h+m+|m+h*m+|a+h+)$/;
 // What an editor would usually take out. Nothing is removed here; the caller chooses.
 export function tidy(L, dur, gap = .6) {
   const pauses = [], fillers = [], takes = [], N = L.map(x => norm(x[0])); if (!L.length) return { pauses, fillers, takes };
@@ -32,7 +32,7 @@ export function tidy(L, dur, gap = .6) {
   N.forEach((w, i) => { if (UM.test(w)) fillers.push({ word: w, at: L[i][1], cut: span(L, i, i, dur) }); });
   // A line started, dropped and started again: the earlier try goes. Ums in between don't hide the match.
   const K = N.map((w, i) => i).filter(i => N[i] && !UM.test(N[i]));
-  for (let i = 0; i < K.length; i++) { let best = 0, J = 0; for (let j = i + 3; j < Math.min(K.length, i + 40); j++) { let m = 0; while (j + m < K.length && i + m < j && N[K[i + m]] === N[K[j + m]]) m++; if (m >= 3 && m > best && j - i <= m * 2.5 + 2 && L[K[j]][1] - L[K[i]][1] < 25) { best = m; J = j; } } if (best) { takes.push({ sure: best >= 5, at: L[K[i]][1], text: L.slice(K[i], K[J]).map(x => x[0]).join(' '), kept: L.slice(K[J], K[J] + Math.min(14, best + 5)).map(x => x[0]).join(' '), cut: [span(L, K[i], K[i], dur)[0], Math.max(L[K[J] - 1][2], L[K[J]][1] - .08)] }); i = J - 1; } }
+  for (let i = 0; i < K.length; i++) { let best = 0, J = 0; for (let j = i + 3; j < Math.min(K.length, i + 40); j++) { let m = 0; while (j + m < K.length && i + m < j && N[K[i + m]] === N[K[j + m]]) m++; if (m >= 3 && m > best && j - i <= m * 2.5 + 2 && L[K[j]][1] - L[K[i]][1] < 25) { best = m; J = j; } } if (best) { takes.push({ sure: best >= 5, at: L[K[i]][1], text: L.slice(K[i], K[J]).map(x => x[0]).join(' '), kept: L.slice(K[J], K[J] + Math.min(14, best + 5)).map(x => x[0]).join(' '), cut: [K[i] ? span(L, K[i], K[i], dur)[0] : 0, Math.max(L[K[J] - 1][2], L[K[J]][1] - .08)] }); i = J - 1; } }
   return { pauses, fillers, takes };
 }
 export const merge = R => { const out = []; for (const [a, b] of R.filter(r => r[1] > r[0]).sort((x, y) => x[0] - y[0])) { const p = out.at(-1); if (p && a <= p[1] + .06) p[1] = Math.max(p[1], b); else out.push([a, b]); } return out; };

@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Video editor</title>
-<meta name="claude:search" content="A video editor that runs in the browser. Import footage, pictures and audio into one media panel, trim pieces, and arrange them on a main track with up to five overlay layers and five audio tracks added as needed. Add titles, shapes and a progress bar, find, cut and caption speech word by word, pin titles and B-roll to spoken words, cut silences, apply effects, and export an MP4. One row of icons at the top opens a side menu of media, text, elements, effects or settings that can expand to the full screen, and a small corner chat with Claude edits the timeline and makes effects and sounds on request. It also has a library of reusable effects. Near-black interface with one blue accent, similar to CapCut or Premiere.">
+<meta name="claude:search" content="A video editor with a timeline: a main track, up to five layers and five audio tracks. Find, cut and caption speech word by word, name sounds, pin titles and B-roll to spoken words, apply effects, chat with Claude to edit, and export MP4. As an installed app it works from a project folder in numbered stages and saves by itself. Similar to CapCut or Descript, dark and minimal.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@700&family=Instrument+Sans:wght@400;500;600;700&family=Playfair+Display:wght@700&family=Space+Mono:wght@700&display=swap">
-<link rel="stylesheet" href="app.css"></head><body data-pane="edit">
+<link rel="stylesheet" href="app.css"><script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+</head><body data-pane="edit">
 <header>
   <input id="pname" aria-label="Project name" value="Sample project" maxlength="60">
   <div class="tabs" id="nav" role="toolbar" aria-label="Editor menus"><i></i></div>
@@ -25,7 +26,7 @@
   <div id="tl"><div id="tc"><canvas id="ruler" height="34"></canvas><div id="lanes"></div><i id="snapline" hidden></i><i id="ph"></i></div></div>
   <div id="grip" role="separator" aria-label="Resize timeline"></div>
 </main>
-<input type="file" id="file" multiple hidden accept="video/*,image/*,audio/*,.json,application/json"><input type="file" id="jfile" accept=".json,application/json" hidden>
+<input type="file" id="file" multiple hidden accept="video/*,image/*,audio/*,.json,application/json"><input type="file" id="dir" webkitdirectory multiple hidden><div id="busy" role="status" hidden></div><input type="file" id="jfile" accept=".json,application/json" hidden>
 <div class="menu" id="menu" role="menu"></div><div id="tip" role="tooltip"></div>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div>
 <script type="module" src="editor.js"></script>

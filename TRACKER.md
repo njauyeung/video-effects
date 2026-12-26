@@ -15,6 +15,13 @@ Everything uploaded to this repo, newest first. Updated every time an effect is 
 
 ## Changelog
 
+### 2026-12-25: Listening, project folders and autosave (plugin 0.3.0)
+- The editor now hears for itself: English speech with word times, and names for sounds, on the device (sherpa-onnx models on ONNX Runtime Web).
+- Installed as an app, it works from a folder in stages: `01_raw`, `02_b-roll`, `03_graphics`, `04_audio`, `05_main`. The timeline lives in `05_main/project.json` and points at media by path.
+- Everything saves by itself. The Save button is gone.
+- The chat can listen, open files from the folder, and sort or rename them. It cannot delete or leave the folder.
+- New skill `project-folder` and `scripts/get-models.sh`.
+
 ### 2026-12-25: Words connected to frames (plugin 0.2.0)
 - New **Words** menu in the Claude editor: the transcript of your video from WhisperX. Search, jump to a frame, cut words, put them back.
 - Titles, clips and highlights can be pinned to a word and follow it through later cuts. Captions follow the cuts too.
