@@ -1,5 +1,5 @@
 #!/bin/sh
-# Gets the speech and sound models the editor listens with, into app/. About 157 MB, from the projects' own releases.
+# Gets the models the editor listens and cuts out subjects with, into app/. About 162 MB, from the projects' own releases.
 # They are too large for this repo, so run this before putting the editor on a new artifact.
 set -e
 APP=$(cd "$(dirname "$0")/../app" && pwd); TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT; mkdir -p "$APP/models"
@@ -12,4 +12,5 @@ i=0; while [ $i -lt 5 ]; do dd if="$SPEECH" of="$APP/models/speech-$i.bin" bs=10
 cp "$SOUNDS" "$APP/models/sounds-0.bin"
 cp "$TMP/package/dist/ort-wasm-simd-threaded.wasm" "$APP/models/"
 cp "$TMP/package/dist/ort.wasm.min.mjs" "$TMP/package/dist/ort-wasm-simd-threaded.mjs" "$APP/"
+curl -fL https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx -o "$APP/models/subject.bin"
 ls -l "$APP/models"

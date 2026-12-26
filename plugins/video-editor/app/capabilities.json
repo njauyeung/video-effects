@@ -1,8 +1,7 @@
 {
   "downloads": {},
   "sample": {
-    "images": true,
-    "webSearch": true
+    "images": true
   },
   "dictation": {},
   "mcp": {
@@ -10,7 +9,17 @@
       {
         "server": "Firecrawl",
         "tools": [
-          "firecrawl_scrape"
+          "firecrawl_scrape",
+          "firecrawl_search"
+        ]
+      },
+      {
+        "server": "Microsoft 365",
+        "tools": [
+          "read_resource",
+          "sharepoint_create_folder",
+          "sharepoint_upload_file",
+          "sharepoint_delete_item"
         ]
       }
     ]

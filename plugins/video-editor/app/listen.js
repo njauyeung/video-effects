@@ -2,6 +2,7 @@
 const M = 'models/', PARTS = { sounds: ['sounds-0.bin'], speech: [0, 1, 2, 3, 4].map(i => `speech-${i}.bin`) }, ALL = ['ort-wasm-simd-threaded.wasm', ...PARTS.sounds, ...PARTS.speech], SIZE = 156952738;
 let W = null, ready = null, n = 0; const jobs = new Map();
 export const listening = { have: false }; try { listening.have = localStorage.getItem('ved-listen') === '1'; } catch { }
+export const model = (name, tx) => get(name, tx, () => { });
 async function get(name, tx, tell) {
   const key = 'model/1/' + name; try { const r = await tx('readonly', (p, f) => f.get(key)); if (r?.blob) { tell(r.blob.size); return await r.blob.arrayBuffer(); } } catch { }
   const r = await fetch(M + name); if (!r.ok) throw Error('download'); const B = [], rd = r.body.getReader(); for (; ;) { const { done, value } = await rd.read(); if (done) break; B.push(value); tell(value.length); } const blob = new Blob(B); await tx('readwrite', (p, f) => f.put({ key, blob })).catch(() => { }); return blob.arrayBuffer();

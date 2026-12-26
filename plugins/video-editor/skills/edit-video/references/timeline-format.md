@@ -20,9 +20,24 @@ Times are seconds. Lanes: "main" clips sit end to end in list order (their start
 
 ## Effects
 
-An effect is {name, cat (Motion, In and out, Look, Text), on (clip, text, both), note, base: {prop: value}, keys: [...]}. A key is {p, at: "in" | "out" | "all", from, to, dur, ease} (in = first dur seconds, out = last dur seconds, all = whole clip) or {p, wave: amount, freq: times per second}. Several keys on one prop multiply or add, so an "in" key should end at the normal value unless it should hold, and an "out" key should start there.
+An effect is {name, cat (Motion, In and out, Transition, Look, Colour, Text), on (clip, text, both), note, source, base: {prop: value}, ink: "#rrggbb", grade: {...}, keys: [...]}. A key is {p, at, pts: [[time, value, ease], ...]}, where ease says how that point is reached, or {p, wave: amount, freq: times per second}. `at` says what time means:
 
-Properties with [normal, min, max]: scale [1, 0, 4]; x [0, -1.5, 1.5]; y [0, -1.5, 1.5]; rot [0, -360, 360]; opacity [1, 0, 1]; blur [0, 0, 60]; bright [1, 0, 3]; contrast [1, 0, 3]; sat [1, 0, 3]; hue [0, -180, 180]; sepia [0, 0, 1]; flash [0, 0, 1]; vignette [0, 0, 1]; grain [0, 0, 1]; bars [0, 0, 0.3]; split [0, 0, 0.05]; chars [1, 0, 1]. x and y are fractions of the frame. eases: linear, in, out, inout, back, bounce. When given CSS, code or a description, recreate its motion as closely as these props allow and say what could not be matched.
+- "in": seconds from the start of the clip
+- "out": seconds before its end, negative, 0 is the end
+- "all": 0 to 1 across the clip
+- "clip": exact seconds from the start
+
+The short form {p, at, from, to, dur, ease} is accepted too. Several keys on one prop multiply or add, so an "in" key should end at the normal value unless it should hold, and an "out" key should start there.
+
+Properties with [normal, min, max]: x (Position across) [0, -1.5, 1.5]; y (Position down) [0, -1.5, 1.5]; scale (Size) [1, 0, 4]; rot (Rotation) [0, -360, 360]; opacity (Opacity) [1, 0, 1]; blur (Blur) [0, 0, 60]; zoomblur (Zoom blur) [0, 0, 1]; bright (Brightness) [1, 0, 3]; contrast (Contrast) [1, 0, 3]; sat (Saturation) [1, 0, 3]; hue (Hue shift) [0, -180, 180]; sepia (Sepia) [0, 0, 1]; grade (Colour grade strength) [1, 0, 1]; flash (White flash) [0, 0, 1]; vignette (Dark edges) [0, 0, 1]; grain (Film grain) [0, 0, 1]; bars (Cinema bars) [0, 0, 0.3]; split (Colour split) [0, 0, 0.05]; slices (Glitch slices) [0, 0, 1]; chars (Text typed on) [1, 0, 1]; left (Hide from the left) [0, 0, 1]; right (Hide from the right) [0, 0, 1]; top (Hide from the top) [0, 0, 1]; bottom (Hide from the bottom) [0, 0, 1]; cut (Remove background) [0, 0, 1]; flat (Flat colour) [0, 0, 1]; tunnel (Infinite zoom) [0, 0, 1]; hole (Opening size) [0.34, 0.08, 0.9]; holex (Opening across) [0, -0.45, 0.45]; holey (Opening down) [0, -0.45, 0.45]; next (Next clip: show) [0, 0, 1]; nextcut (Next clip: cut out) [0, 0, 1]; nextgrow (Next clip: grow from cut-out) [0, 0, 1]; nextflat (Next clip: flat colour) [0, 0, 1]; nextscale (Next clip: size) [1, 0, 4]; nextx (Next clip: across) [0, -1.5, 1.5]; nexty (Next clip: down) [0, -1.5, 1.5]. x and y are fractions of the frame. Eases: linear, in, out, inout, hold, back, bounce; "hold" jumps.
+
+Properties that start with next, and tunnel, show the following clip before the cut. They work on a main clip that has another after it, usually with "out". cut, nextcut and nextgrow find the subject by themselves.
+
+On a clip, `fx` takes names, or full effects as {def, amt}. A user's own animation is an effect called "My keyframes" with "clip" times.
+
+## Colour
+
+`grade` on a clip or in an effect: {exp -2 to 2 (exposure), con -1 to 1 (contrast), hi -1 to 1 (highlights), mid -1 to 1 (midtones), sh -1 to 1 (shadows), fade 0 to 1 (faded blacks), temp -1 to 1 (warmth), tint -1 to 1 (green to pink), sat -1 to 1 (saturation), vib -1 to 1 (vibrance), lo, mc, hc as "#rrggbb" with loA, mA, hA 0 to 1 (colour pushed into shadows, midtones and highlights)}. 0 is neutral. `match` and `lut` are made in the editor; leave them as they are.
 
 ## Highlights
 

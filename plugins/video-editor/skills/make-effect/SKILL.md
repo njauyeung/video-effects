@@ -1,0 +1,24 @@
+---
+name: make-effect
+description: This skill should be used when the user shares a video, reel or tutorial and wants its technique as a reusable effect, or wants a colour preset - "rebuild this transition", "make this effect", "save this look", "match this grade", "add this to my effects".
+---
+
+# Make an effect
+
+An effect is one JSON file in `Videos/effects`. It holds settings and keyframes, never footage, so it works on any clip and several can sit on one clip. The app in this repo comes with none: do not add presets to the repo.
+
+1. **Learn how it is made.** For a link, get the transcript and caption; tutorials usually say the steps. If the method is only visible, ask for a screen recording and look at its frames.
+2. **Rebuild the technique, not the video.** Use the properties in `../edit-video/references/timeline-format.md`. Do not copy the creator's footage, titles or logos. Credit them in `source` as `link (@name)`.
+3. **Name the limits.** Say what the engine cannot do. Matching shots, such as standing in the same spot, happen while filming: put that in `note`.
+4. **Write the file** as `effects/<name-in-lower-case>.json`: `{ "app": "video-editor", "type": "effect", "id": "fx-<name>", "name", "cat", "on", "note", "source", "base", "keys", "grade", "ink" }`. Keep `id` when changing an effect.
+5. **Check it.** Look at frames before, during and after the move. A transition must end on the next clip exactly as it starts.
+
+Common builds:
+
+| Look | Built from |
+|---|---|
+| Next person flickers over the shot | `nextcut` 1, `next` and `nextflat` switching with `hold`, `ink` |
+| Endless zoom into the next clip | `tunnel` 0 to 1, `hole`, `holex`, `holey`, `zoomblur` |
+| Next scene grows out of its subject | `next` 0 to 1, then `nextgrow` 0 to 1 |
+| Glitch on a matched cut | `slices`, `split`, `next` with `hold` |
+| Text revealed while walking past | `right` 1 to 0 on the text, and the footage again above it with `cut` 1 |

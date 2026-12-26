@@ -29,3 +29,9 @@ export async function kitCode(id) {
 }
 export const kitSay = c => ({ server_not_connected: 'Connect Firecrawl in your Claude settings to read your library live', not_granted: 'Firecrawl isn’t allowed for this page', not_in_manifest: 'Firecrawl isn’t allowed for this page', approval_required: 'That needed your approval', needs_reauth: 'Reconnect Firecrawl in your Claude settings', rate_limited: 'Too many requests. Try again in a minute.', missing: 'That file isn’t in the repo', blocked_by_policy: 'Firecrawl isn’t available to this page' })[c] || 'Couldn’t reach your GitHub library just now';
 export const findKit = q => { const w = String(q || '').toLowerCase().split(/\s+/).filter(Boolean); return kit.items.filter(e => w.every(x => `${e.title} ${e.cat} ${e.desc} ${e.id}`.toLowerCase().includes(x))); };
+// A web search through the same connector, for finding music and sounds.
+export async function webSearch(query) {
+  if (!mcp) throw Error('Connect Firecrawl in Claude to search for audio'); const r = await mcp.callTool('Firecrawl', 'firecrawl_search', { query, limit: 8, sources: ['web'], domainTools: false, lane: 'instant', objective: 'Find free music or sound effects to download for a video' }, { cache: false });
+  const dig = v => { if (typeof v === 'string') { try { v = JSON.parse(v); } catch { return null; } } if (!v || typeof v !== 'object') return null; if (Array.isArray(v.web)) return v.web; for (const k of ['data', 'result', 'structuredContent']) { const d = dig(v[k]); if (d) return d; } return null; };
+  let d = dig(r.payload); for (const b of r.result?.content || r.content || []) d ||= dig(b.text ?? b.resource?.text); return (d || []).filter(x => typeof x.url === 'string').map(x => ({ url: x.url, title: String(x.title || x.url).slice(0, 160), description: String(x.description || '') }));
+}

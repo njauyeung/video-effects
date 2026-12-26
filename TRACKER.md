@@ -15,6 +15,15 @@ Everything uploaded to this repo, newest first. Updated every time an effect is 
 
 ## Changelog
 
+### 2026-12-26: Keyframes, colour, presets and new project folders (plugin 0.4.0)
+- Every effect can be opened as keyframes: move, retime and change each one, or drag the clip along its path in the preview.
+- New effect properties: next-clip cut-outs, infinite zoom, growing from a subject, glitch slices, zoom blur, background removal and edge wipes.
+- Colour grading with tone colours, `.cube` LUTs and matching to a picture.
+- The app has no built-in effects. They are JSON files in the user's `Videos/effects` folder, loaded from the computer or through OneDrive.
+- New projects have four folders: `01_raw`, `02_audio`, `03_main`, `04_final`. Exports are kept and numbered. Shared media, audio, graphics and fonts show in every project.
+- Claude can look at footage and remember what is in it. Dictated words show while you speak.
+- New skill `make-effect`.
+
 ### 2026-12-25: Listening, project folders and autosave (plugin 0.3.0)
 - The editor now hears for itself: English speech with word times, and names for sounds, on the device (sherpa-onnx models on ONNX Runtime Web).
 - Installed as an app, it works from a folder in stages: `01_raw`, `02_b-roll`, `03_graphics`, `04_audio`, `05_main`. The timeline lives in `05_main/project.json` and points at media by path.
