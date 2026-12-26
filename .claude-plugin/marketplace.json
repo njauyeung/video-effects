@@ -1,0 +1,8 @@
+{
+  "name": "video-effects",
+  "owner": { "name": "Nathan Auyeung" },
+  "metadata": { "description": "Video editing tools for Claude" },
+  "plugins": [
+    { "name": "video-editor", "source": "./plugins/video-editor", "description": "A video editor inside Claude that keeps a history of every edit and the highlights of each project" }
+  ]
+}

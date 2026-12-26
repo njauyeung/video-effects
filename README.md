@@ -13,6 +13,8 @@ A library of video effects. Each one has a preview clip and the code or steps to
 
 **Studio (editor):** the same library plus a browser-based video editor, deployed on Cloudflare at `/editor/`. See [Studio](#studio-editor) below.
 
+**Video editor for Claude (plugin):** a separate, newer editor that runs inside Claude, lets you edit by chatting, and keeps a history of every edit and the highlights of each project. See [plugins/video-editor](plugins/video-editor/README.md).
+
 ## Effects
 
 See [TRACKER.md](TRACKER.md) for the full list with dates. Current set: RGB Split Glitch, Zoom Punch, Film Grain + Vignette, Flash Transition, VHS Retro, Cinematic Bars + Teal/Orange.
@@ -63,6 +65,8 @@ effects/_shared/     building blocks shared by the effects (channel split, grain
 effects/index.ts     registry of every effect (used by the editor and Remotion Studio)
 effects.json         catalogue that drives the library page (name, tags, settings)
 editor/              the Studio editor (Vite + React + Remotion Player)
+plugins/video-editor/ the Claude plugin: skills + the editor's code (`app/`)
+.claude-plugin/      lets Claude Code install the plugin from this repo
 worker/              Cloudflare Worker: serves the site + /api for saved projects
 wrangler.jsonc       Cloudflare config (R2 bucket, Access settings)
 remotion/            Remotion Studio entry point that registers every effect as a composition
