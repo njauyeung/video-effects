@@ -9,7 +9,7 @@ One `Videos` folder, usually in OneDrive:
 
 | In `Videos` | Holds |
 |---|---|
-| `assets/audio`, `assets/graphics`, `assets/fonts` | Things any project can use. The editor lists them in Media and copies one into the project when it is used |
+| `assets/audio`, `assets/videos`, `assets/graphics`, `assets/fonts` | Things any project can use. The editor lists them in Media and copies one into the project when it is used |
 | `assets/effects/<name>` | One folder for each effect or colour preset: `<name>.json` and `<name>.mp4`, a short film of it |
 | `assets/video-preferences.md` | What the user likes, one dated entry each. Read it before planning a video |
 | `projects/<name>` | One folder for each project |
@@ -25,6 +25,7 @@ Projects made with earlier folders (`03_main` or `05_main`) still open and keep 
 
 ## Work on it
 
+- **A video from a link:** paste it in the editor under Media, or give it to the editor's chat. It saves on the user's computer, so a link pasted on a phone waits in `live/links` until the installed app opens. `sources.md` beside the files notes where each came from.
 - **New project:** make `Videos/projects/<name>` with the four folders. The editor does this from Projects > New project.
 - **The order of work**, with its two approvals, is in `engine/README.md` at the top of the repo: references, style guide, storyboard, edit.
 - **OneDrive through the connector:** the page finds the folder through the document `live/onedrive` in the artifact's database: `{ drive, path, homes }`, the drive id, where `Videos` is from the top of the drive, and folders made outside the editor as `{ project id: { name } }`.

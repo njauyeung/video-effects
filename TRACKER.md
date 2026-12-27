@@ -15,6 +15,12 @@ Everything uploaded to this repo, newest first. Updated every time an effect is 
 
 ## Changelog
 
+### 2026-12-27: Videos from links, and any model (plugin 0.6.0)
+- **Media** has a box for a YouTube or other video link. It saves to the project, its references, or the new `assets/videos`, whole, in part, or sound only. The tools it needs are fetched and checked the first time.
+- Saved files show the site they came from, and `sources.md` keeps the list. A link pasted on a phone waits until the app opens on the computer.
+- `engine/editor.mjs` runs the editor on its own in a browser, with any model behind the chat.
+- `AGENTS.md` tells any AI model how to work in this repo.
+
 ### 2026-12-27: Video engine, planning and new folders (plugin 0.5.0)
 - New `engine/`: HyperFrames, FFmpeg, Whisper and yt-dlp, with scripts to install them, start a project, save a reference and measure its cuts.
 - New **Plan** menu in the editor: references, then a style guide (`mystyle.md`), then a storyboard (`storyboard.md`), each approved before the edit.

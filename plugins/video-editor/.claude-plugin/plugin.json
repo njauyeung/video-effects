@@ -1,8 +1,15 @@
 {
   "name": "video-editor",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "A video editor inside Claude. Edit by chatting or by the words you say, animate with keyframes, grade colour, load your own effect presets, work from project folders, and keep a history of every edit and the highlights of each project.",
-  "author": { "name": "Nathan Auyeung" },
+  "author": {
+    "name": "Nathan Auyeung"
+  },
   "repository": "https://github.com/njauyeung/video-effects",
-  "keywords": ["video", "editing", "timeline", "effects"]
+  "keywords": [
+    "video",
+    "editing",
+    "timeline",
+    "effects"
+  ]
 }

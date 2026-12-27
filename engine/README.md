@@ -24,12 +24,32 @@ None of their code is copied here. `sh engine/setup.sh` installs them on your co
 | `python3 plugins/video-editor/scripts/cut.py` | Cuts the original files from a list of times |
 | `npx hyperframes render` in a copy of `plugins/video-editor/templates/broll` | Renders a motion graphic |
 
+## Run the editor on its own
+
+```
+node engine/editor.mjs "/path/to/Videos"
+```
+
+Needs [Node](https://nodejs.org) 20 or newer. It opens in your browser and works from your `Videos` folder: timeline, effects, colour, captions, links, exports and saving. Run `sh plugins/video-editor/scripts/get-models.sh` once for transcripts and background removal.
+
+**Choose the model behind the chat.** Copy `engine/.env.example` to `engine/.env` and set its address, name and key. Any service with an OpenAI-style chat address works, and so does a free model on your own computer through [Ollama](https://ollama.com). It needs to support tool calls. The key stays in that file and is never sent to the page. With no model, everything but the chat and the Plan steps still works.
+
+**What it is allowed to do.** It answers only this computer, and only the page it opened. It reads and writes only inside folders you chose, and runs only the commands listed in `editor.mjs`.
+
+Not there yet when it runs on its own: dictation, live search for audio, and reading OneDrive without its desktop app.
+
+## Save a video from a link
+
+Paste it under **Media** in the editor and choose where it goes: this project's `01_raw`, its `02_references`, or `assets/videos` for every project. You can save only the sound, or only a part such as `0:30-1:15`. Vertical and wide videos are saved at up to 1080p.
+
+The first time, the editor fetches yt-dlp, FFmpeg and Deno (YouTube needs it), checks each one, and keeps them in its own folder. It uses your own copies if you have all three. `sources.md` in the same folder notes where each file came from. Save only what you have the right to use.
+
 ## Folders
 
 ```
 Videos/
   assets/                     shared by every project, and grows over time
-    audio/ graphics/ fonts/
+    audio/ videos/ graphics/ fonts/
     effects/<name>/           <name>.json (settings) and <name>.mp4 (what it looks like)
     video-preferences.md      what the owner likes, one dated entry each
   projects/<name>/

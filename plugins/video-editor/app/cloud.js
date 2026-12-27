@@ -1,11 +1,12 @@
 // OneDrive through the Microsoft 365 connector, for when the editor is open inside Claude and has no folder on the computer.
 // It can make a project's folders, keep its project file there, and load and save effects. Footage is too large to send this way.
+import { use } from './env.js';
 import { names, mainName, fxFile } from './folder.js';
 const S = 'Microsoft 365'; let mcp = null; export const cloud = { on: false, at: null, err: '' };
 // The Videos folder comes from the artifact's private data: live/onedrive = { drive, path, homes }. path is where Videos sits from the
 // top of the drive. homes names the folder of a project that was set up outside the editor: { project id: { name } }.
 // The folders inside are looked up by name, so they can be moved or remade.
-export async function link(c) { cloud.at = c?.drive && c.path ? { ...c, name: c.path.split('/').pop() } : null; if (!cloud.at) { cloud.on = false; return false; } mcp ||= await window.claude?.use?.('mcp').catch(() => null); return cloud.on = !!mcp; }
+export async function link(c) { cloud.at = c?.drive && c.path ? { ...c, name: c.path.split('/').pop() } : null; if (!cloud.at) { cloud.on = false; return false; } mcp ||= await use('mcp').catch(() => null); return cloud.on = !!mcp; }
 async function call(tool, input) { const r = await mcp.callTool(S, tool, input), B = r?.result?.content || r?.content || []; const t = B.map(b => b.text || b.resource?.text || '').filter(Boolean).join('\n'); return t || (typeof r?.payload === 'string' ? r.payload : JSON.stringify(r?.payload ?? '')); }
 export const say = e => e?.say || ({ server_not_connected: 'Microsoft 365 isn’t connected in your Claude.', not_granted: 'OneDrive isn’t allowed for this page. You can allow it from the artifact’s Permissions menu.' })[e?.code] || 'OneDrive didn’t answer. Try again.';
 const entry = /^(.+) \((folder|[^()]*?), ?([\d,.]+) ?bytes?\) (file:\/\/\/\S+)$/gm;

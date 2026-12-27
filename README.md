@@ -13,7 +13,7 @@ A library of video effects. Each one has a preview clip and the code or steps to
 
 **Studio (editor):** the same library plus a browser-based video editor, deployed on Cloudflare at `/editor/`. See [Studio](#studio-editor) below.
 
-**Video editor for Claude (plugin):** a separate, newer editor that runs inside Claude, lets you edit by chatting, and keeps a history of every edit and the highlights of each project. See [plugins/video-editor](plugins/video-editor/README.md).
+**Video editor:** a separate, newer editor you can edit with by chatting. It keeps a history of every edit and the highlights of each project, and saves videos from a link. It runs as a Claude plugin, or on its own with any model: `node engine/editor.mjs "/path/to/Videos"`. See [plugins/video-editor](plugins/video-editor/README.md).
 
 ## Video engine
 
@@ -26,7 +26,7 @@ How a video goes from footage to export, and the tools behind it. See [engine](e
 | Captions | [Whisper](https://github.com/openai/whisper), timed to each word with [WhisperX](https://github.com/m-bain/whisperX) |
 | References | [yt-dlp](https://github.com/yt-dlp/yt-dlp) |
 
-Install them with `sh engine/setup.sh`.
+Install them with `sh engine/setup.sh`. AI models should start with [AGENTS.md](AGENTS.md).
 
 ## Effects
 
