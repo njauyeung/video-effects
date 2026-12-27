@@ -1,0 +1,58 @@
+{
+  "downloads": {},
+  "sample": {
+    "images": true
+  },
+  "dictation": {},
+  "mcp": {
+    "servers": [
+      {
+        "server": "Firecrawl",
+        "tools": [
+          "firecrawl_scrape",
+          "firecrawl_search"
+        ]
+      },
+      {
+        "server": "Microsoft 365",
+        "tools": [
+          "read_resource",
+          "sharepoint_create_folder",
+          "sharepoint_upload_file",
+          "sharepoint_delete_item"
+        ]
+      }
+    ]
+  },
+  "db": {
+    "rules": [
+      {
+        "path": "effects",
+        "read": "view",
+        "write": "admin"
+      },
+      {
+        "path": "live",
+        "read": "admin",
+        "write": "admin"
+      },
+      {
+        "path": "projects",
+        "read": "admin",
+        "write": "admin"
+      },
+      {
+        "path": "words",
+        "read": "admin",
+        "write": "admin"
+      },
+      {
+        "path": "incoming",
+        "read": "admin",
+        "write": "admin"
+      }
+    ]
+  },
+  "assets": {},
+  "desktop": {}
+}

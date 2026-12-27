@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- A starting point for animated B-roll. Change the words, colours and motion to suit the line being spoken. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0c0c0d; }
+      #root { position: relative; width: 100%; height: 100%; background: #0c0c0d; color: #f4f4f5; font-family: "Inter", sans-serif; }
+      #card { position: absolute; inset: 0; padding: 0 96px; display: flex; flex-direction: column; justify-content: center; gap: 56px; }
+      h1 { font-size: 132px; line-height: 1; font-weight: 900; letter-spacing: -0.04em; }
+      #bars { display: flex; align-items: flex-end; gap: 28px; height: 620px; }
+      .bar { flex: 1; border-radius: 20px; background: #2a2a30; transform-origin: bottom; }
+      .bar:last-child { background: #2f5cff; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="3" data-width="1080" data-height="1920">
+      <div id="card" class="clip" data-start="0" data-duration="3" data-track-index="0">
+        <h1 id="word">Growth</h1>
+        <div id="bars">
+          <div class="bar" style="height: 24%"></div>
+          <div class="bar" style="height: 38%"></div>
+          <div class="bar" style="height: 57%"></div>
+          <div class="bar" style="height: 100%"></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#word", { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 0.35, ease: "power4.out" }, 0);
+      tl.fromTo(".bar", { scaleY: 0 }, { scaleY: 1, duration: 0.7, ease: "power4.out", stagger: 0.12 }, 0.15);
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
