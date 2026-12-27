@@ -15,6 +15,13 @@ Everything uploaded to this repo, newest first. Updated every time an effect is 
 
 ## Changelog
 
+### 2026-12-27: Video engine, planning and new folders (plugin 0.5.0)
+- New `engine/`: HyperFrames, FFmpeg, Whisper and yt-dlp, with scripts to install them, start a project, save a reference and measure its cuts.
+- New **Plan** menu in the editor: references, then a style guide (`mystyle.md`), then a storyboard (`storyboard.md`), each approved before the edit.
+- Folders: `Videos/assets` holds audio, graphics, fonts and effects; `Videos/projects` holds projects with `01_raw`, `02_references`, `03_drafts`, `04_exports`. Earlier projects still open.
+- Each effect has its own folder with its settings and a short film, made when it is saved.
+- Lasting preferences are noted in `assets/video-preferences.md`.
+
 ### 2026-12-26: Keyframes, colour, presets and new project folders (plugin 0.4.0)
 - Every effect can be opened as keyframes: move, retime and change each one, or drag the clip along its path in the preview.
 - New effect properties: next-clip cut-outs, infinite zoom, growing from a subject, glitch slices, zoom blur, background removal and edge wipes.

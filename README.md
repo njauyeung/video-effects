@@ -15,6 +15,19 @@ A library of video effects. Each one has a preview clip and the code or steps to
 
 **Video editor for Claude (plugin):** a separate, newer editor that runs inside Claude, lets you edit by chatting, and keeps a history of every edit and the highlights of each project. See [plugins/video-editor](plugins/video-editor/README.md).
 
+## Video engine
+
+How a video goes from footage to export, and the tools behind it. See [engine](engine/README.md) for the folders, the steps and the scripts.
+
+| Job | Tool |
+|---|---|
+| Motion graphics | [HyperFrames](https://github.com/heygen-com/hyperframes) |
+| Cuts and exports | [FFmpeg](https://github.com/FFmpeg/FFmpeg) |
+| Captions | [Whisper](https://github.com/openai/whisper), timed to each word with [WhisperX](https://github.com/m-bain/whisperX) |
+| References | [yt-dlp](https://github.com/yt-dlp/yt-dlp) |
+
+Install them with `sh engine/setup.sh`.
+
 ## Effects
 
 See [TRACKER.md](TRACKER.md) for the full list with dates. Current set: RGB Split Glitch, Zoom Punch, Film Grain + Vignette, Flash Transition, VHS Retro, Cinematic Bars + Teal/Orange.
@@ -65,6 +78,7 @@ effects/_shared/     building blocks shared by the effects (channel split, grain
 effects/index.ts     registry of every effect (used by the editor and Remotion Studio)
 effects.json         catalogue that drives the library page (name, tags, settings)
 editor/              the Studio editor (Vite + React + Remotion Player)
+engine/              tools, scripts and the steps for making a video
 plugins/video-editor/ the Claude plugin: skills + the editor's code (`app/`)
 .claude-plugin/      lets Claude Code install the plugin from this repo
 worker/              Cloudflare Worker: serves the site + /api for saved projects

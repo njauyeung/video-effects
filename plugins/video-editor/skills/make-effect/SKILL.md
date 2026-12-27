@@ -5,13 +5,13 @@ description: This skill should be used when the user shares a video, reel or tut
 
 # Make an effect
 
-An effect is one JSON file in `Videos/effects`. It holds settings and keyframes, never footage, so it works on any clip and several can sit on one clip. The app in this repo comes with none: do not add presets to the repo.
+An effect is a folder in `Videos/assets/effects` holding one JSON file and a short film of it. It holds settings and keyframes, never footage, so it works on any clip and several can sit on one clip. The app in this repo comes with none: do not add presets to the repo.
 
-1. **Learn how it is made.** For a link, get the transcript and caption; tutorials usually say the steps. If the method is only visible, ask for a screen recording and look at its frames.
+1. **Learn how it is made.** For a link, get the transcript and caption; tutorials usually say the steps. If the method is only visible, ask for a screen recording and look at its frames. `engine/get-reference.sh` saves a video from a link, and `engine/study.sh` measures its cuts.
 2. **Rebuild the technique, not the video.** Use the properties in `../edit-video/references/timeline-format.md`. Do not copy the creator's footage, titles or logos. Credit them in `source` as `link (@name)`.
 3. **Name the limits.** Say what the engine cannot do. Matching shots, such as standing in the same spot, happen while filming: put that in `note`.
-4. **Write the file** as `effects/<name-in-lower-case>.json`: `{ "app": "video-editor", "type": "effect", "id": "fx-<name>", "name", "cat", "on", "note", "source", "base", "keys", "grade", "ink" }`. Keep `id` when changing an effect.
-5. **Check it.** Look at frames before, during and after the move. A transition must end on the next clip exactly as it starts.
+4. **Write the file** as `assets/effects/<name>/<name>.json`, with `<name>` in lower case: `{ "app": "video-editor", "type": "effect", "id": "fx-<name>", "name", "cat", "on", "note", "source", "base", "keys", "grade", "ink" }`. Keep `id` when changing an effect.
+5. **Check it.** Look at frames before, during and after the move. A transition must end on the next clip exactly as it starts. Then save a 2 to 3 second `<name>.mp4` beside it. The editor makes this film itself when an effect is saved there.
 
 Common builds:
 

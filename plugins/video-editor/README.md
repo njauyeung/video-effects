@@ -26,17 +26,20 @@ A video editor that runs inside Claude, with a history of every edit and the hig
 
   ```
   Videos/
-    media/ audio/ graphics/ fonts/   shared by every project
-    effects/                         your effects, one file each
-    Winter trip/
-      01_raw/      footage, photos and graphics
-      02_audio/    music, voice and effects
-      03_main/     project.json (the timeline) and words/ (transcripts)
-      04_final/    every export, numbered
+    assets/
+      audio/ graphics/ fonts/     shared by every project
+      effects/<name>/             an effect's settings and a short film of it
+      video-preferences.md        what you like, noted over time
+    projects/Winter trip/
+      01_raw/          footage, sound and pictures
+      02_references/   what it should look like
+      03_drafts/       style guide, storyboard, timeline and first cuts
+      04_exports/      finished videos, numbered
   ```
 
-  Installed as an app, the editor reads and saves these folders itself. Open inside Claude, it makes the folders, saves the timeline and loads effects through your Microsoft 365 connection, while footage stays in the browser. Projects from earlier versions, with five folders, still open.
-- **Effects** come from your `effects` folder. This repo has none, so the app starts empty. Each is a small JSON file of settings and keyframes that works on any clip, and you can stack several.
+  Installed as an app, the editor reads and saves these folders itself. Open in a browser, it makes the folders, saves the timeline and loads effects through your Microsoft 365 connection, while footage stays in the browser. Earlier projects still open.
+- **Plan** studies your references, writes a style guide for you to approve, then a storyboard with a picture for each shot, and only then builds the edit. Both are plain markdown files in `03_drafts`.
+- **Effects** come from `assets/effects`. This repo has none, so the app starts empty. Each is a small JSON file of settings and keyframes that works on any clip, and you can stack several.
 - **Settings > Effects** opens an effect's keyframes. Move, retime or change each one, or drag the clip along its path in the preview. **Save as a preset** writes it to your folder.
 - **Colour grade** has light, colour and tone controls, loads `.cube` LUTs, and can match a clip to a picture.
 - **Put behind the person** places text behind whoever is in the shot.
