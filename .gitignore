@@ -10,3 +10,4 @@ plugins/video-editor/app/models/*.bin
 plugins/video-editor/app/models/*.wasm
 plugins/video-editor/app/ort*.mjs
 plugins/video-editor/app/fonts/
+.env

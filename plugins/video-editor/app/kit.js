@@ -1,5 +1,6 @@
 // The user's own UI/UX Library on GitHub (njauyeung/ui-ux-library).
 // The page can't fetch GitHub directly, so live reads go through the viewer's Firecrawl connector. library.json beside this file is the starting copy.
+import { use, local } from './env.js';
 const RAW = 'https://raw.githubusercontent.com/njauyeung/ui-ux-library/main/', KEY = 'ved-kit';
 export const kit = { items: [], at: 0, fresh: new Set(), live: false, updated: '' };
 let mcp = null, codes = new Map();
@@ -14,7 +15,7 @@ export async function loadKit() {
   let own = null; try { own = JSON.parse(localStorage.getItem(KEY)); } catch { }
   try { const j = await (await fetch('library.json')).json(); kit.items = j.items.map(tidy); kit.updated = j.updated; } catch { }
   if (own?.items?.length) { kit.items = own.items.map(tidy); kit.at = own.at; kit.updated = own.updated; }
-  mcp = await window.claude?.use?.('mcp').catch(() => null) || null; kit.live = !!mcp;
+  mcp = await use('mcp').catch(() => null) || null; kit.live = !!mcp;
   // After the first refresh by hand, it checks GitHub again by itself once a day.
   return !!mcp && !!kit.at && Date.now() - kit.at > 864e5;
 }
@@ -27,7 +28,7 @@ export async function kitCode(id) {
   const e = kit.items.find(e => e.id === id); if (!e) throw Error('No piece with that id'); if (codes.has(id)) return codes.get(id);
   const s = (await read(e.file || `app/src/components/kokonutui/${encodeURIComponent(e.id)}.tsx`)).replace(/base64,[A-Za-z0-9+/=]{80,}/g, 'base64,…').replace(/^import[\s\S]*?from\s+["'][^"']+["'];?\s*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\n{3,}/g, '\n\n').slice(0, 26000); codes.set(id, s); return s;
 }
-export const kitSay = c => ({ server_not_connected: 'Connect Firecrawl in your Claude settings to read your library live', not_granted: 'Firecrawl isn’t allowed for this page', not_in_manifest: 'Firecrawl isn’t allowed for this page', approval_required: 'That needed your approval', needs_reauth: 'Reconnect Firecrawl in your Claude settings', rate_limited: 'Too many requests. Try again in a minute.', missing: 'That file isn’t in the repo', blocked_by_policy: 'Firecrawl isn’t available to this page' })[c] || 'Couldn’t reach your GitHub library just now';
+export const kitSay = c => ({ server_not_connected: local ? 'This is the saved copy of your library' : 'Connect Firecrawl in your Claude settings to read your library live', not_granted: 'Firecrawl isn’t allowed for this page', not_in_manifest: 'Firecrawl isn’t allowed for this page', approval_required: 'That needed your approval', needs_reauth: 'Reconnect Firecrawl in your Claude settings', rate_limited: 'Too many requests. Try again in a minute.', missing: 'That file isn’t in the repo', blocked_by_policy: 'Firecrawl isn’t available to this page' })[c] || 'Couldn’t reach your GitHub library just now';
 export const findKit = q => { const w = String(q || '').toLowerCase().split(/\s+/).filter(Boolean); return kit.items.filter(e => w.every(x => `${e.title} ${e.cat} ${e.desc} ${e.id}`.toLowerCase().includes(x))); };
 // A web search through the same connector, for finding music and sounds.
 export async function webSearch(query) {

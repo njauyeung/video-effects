@@ -11,7 +11,7 @@ let L0 = NOW; export let STAGES = NOW.stages, MAIN = NOW.main, PROJECT = MAIN + 
 function plan() { L0 = find(NOW.main + '/project.json') ? NOW : EARLIER.find(l => find(l.main + '/project.json')) || NOW; STAGES = L0.stages; MAIN = L0.main; PROJECT = MAIN + '/project.json'; FINAL = L0.final; }
 export const draftsIn = () => L0 === NOW ? NOW.main : FINAL;
 // The Videos folder: assets holds what every project shares, projects holds one folder for each video.
-export const SHARED = [['audio', 'Sounds and music'], ['graphics', 'Logos and overlays'], ['fonts', 'Fonts'], ['effects', 'Effects']], lib = { home: '', root: '', files: [], fx: [], picked: null };
+export const SHARED = [['audio', 'Sounds and music'], ['videos', 'Clips any project can use'], ['graphics', 'Logos and overlays'], ['fonts', 'Fonts'], ['effects', 'Effects']], lib = { home: '', root: '', files: [], fx: [], picked: null };
 const TYPES = { mp4: 'video/mp4', mov: 'video/quicktime', m4v: 'video/mp4', webm: 'video/webm', mkv: 'video/x-matroska', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', flac: 'audio/flac', ttf: 'font/ttf', otf: 'font/otf', woff: 'font/woff', woff2: 'font/woff2' };
 export const typeOf = n => TYPES[/\.([^.]+)$/.exec(n)?.[1].toLowerCase()] || '', kindOf = n => typeOf(n).split('/')[0] || 'file', stageFor = (kind, made) => (made && L0.made) || (kind === 'image' && L0.image) || (kind === 'audio' ? L0.audio : '01_raw');
 const leaf = p => p.split('/').pop(), up = p => p.split('/').slice(0, -1).join('/');
@@ -19,14 +19,17 @@ const leaf = p => p.split('/').pop(), up = p => p.split('/').slice(0, -1).join('
 export function inside(p) { p = String(p ?? '').trim().replace(/^\.?\//, '').replace(/\/+$/, ''); if (!p || /[\\\0]/.test(p) || p.split('/').some(s => !s.trim() || s === '.' || s === '..' || s.startsWith('.'))) throw Error(`“${p}” isn’t a path inside the project folder`); return p; }
 const clean = n => n.replace(/[\\/:*?"<>|\0]/g, '-').replace(/^\.+/, '').slice(0, 120) || 'file';
 
+import { use } from './env.js';
 let D = null; // the desktop API
+export const desk = () => D;
 export const disk = { mode: null, root: '', name: '', files: [], picked: null, install: null, can: false };
-export async function start() { try { D = await window.claude?.use?.('desktop'); } catch { } disk.can = !!D?.fs; if (!disk.can && D?.install) { try { disk.install = await D.install.state(); } catch { } } if (disk.can) icon().catch(() => { }); return disk; }
+export async function start() { try { D = await use('desktop'); } catch { } disk.can = !!D?.fs; if (!disk.can && D?.install) { try { disk.install = await D.install.state(); } catch { } } if (disk.can) icon().catch(() => { }); return disk; }
 async function icon() { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#0c0c0d'; x.beginPath(); x.roundRect(20, 20, 216, 216, 50); x.fill(); x.fillStyle = '#3a3a42'; x.beginPath(); x.roundRect(58, 84, 88, 34, 9); x.roundRect(110, 162, 88, 34, 9); x.fill(); x.fillStyle = '#2f5cff'; x.beginPath(); x.roundRect(58, 123, 140, 34, 9); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.roundRect(125, 62, 7, 142, 4); x.fill(); await D.app.dock.setIcon(c.toDataURL('image/png')); }
 export const allowed = async () => disk.can && await D.permissions.state('full-access').catch(() => '') === 'granted';
 export async function getApp() { const s = disk.install; return s === 'installed' && D.install.open ? D.install.open() : D.install.request(); }
 export const askAgain = () => D.permissions.manage();
-const run = (cmd, args) => new Promise((ok, no) => { let o = '', e = ''; const p = D.childProcess.spawn(cmd, args); p.stdout.on('data', d => { o += d; }); p.stderr.on('data', d => { e += d; }); p.on('error', no); p.on('close', c => c ? no(Error(e.trim() || cmd + ' stopped')) : ok(o)); });
+// line hears each line as it comes, from both outputs; child hands over the process so it can be stopped.
+export const run = (cmd, args, { line, child } = {}) => new Promise((ok, no) => { let o = '', e = ''; const p = D.childProcess.spawn(cmd, args), cut = f => { let b = ''; return d => { b += d; const L = b.split(/[\r\n]+/); b = L.pop(); for (const l of L) if (l) f(l); }; }, a = line && cut(line), z = line && cut(line); child?.(p); p.stdout.on('data', d => { o += d; a?.(d); }); p.stderr.on('data', d => { e = (e + d).slice(-20000); z?.(d); }); p.on('error', no); p.on('close', c => c ? no(Error(e.trim() || cmd + ' stopped')) : ok(o)); });
 const at = (p, root = disk.root) => root + '/' + p;
 
 export async function choose(what = 'Choose your project folder. OneDrive is under Locations.') {

@@ -1,6 +1,6 @@
-# Video editor for Claude
+# Video editor
 
-A video editor that runs inside Claude, with a history of every edit and the highlights of each project.
+A video editor that runs inside Claude, or [on its own with any model](../../engine/README.md#run-the-editor-on-its-own), with a history of every edit and the highlights of each project.
 
 ## What you can ask
 
@@ -27,7 +27,7 @@ A video editor that runs inside Claude, with a history of every edit and the hig
   ```
   Videos/
     assets/
-      audio/ graphics/ fonts/     shared by every project
+      audio/ videos/ graphics/ fonts/   shared by every project
       effects/<name>/             an effect's settings and a short film of it
       video-preferences.md        what you like, noted over time
     projects/Winter trip/
@@ -38,12 +38,13 @@ A video editor that runs inside Claude, with a history of every edit and the hig
   ```
 
   Installed as an app, the editor reads and saves these folders itself. Open in a browser, it makes the folders, saves the timeline and loads effects through your Microsoft 365 connection, while footage stays in the browser. Earlier projects still open.
+- **Media > Paste a YouTube link** saves the video into this project, its references, or the shared assets: whole, in part, or sound only. It needs the installed app. A link pasted on a phone or in a browser waits until the app opens on your computer.
 - **Plan** studies your references, writes a style guide for you to approve, then a storyboard with a picture for each shot, and only then builds the edit. Both are plain markdown files in `03_drafts`.
 - **Effects** come from `assets/effects`. This repo has none, so the app starts empty. Each is a small JSON file of settings and keyframes that works on any clip, and you can stack several.
 - **Settings > Effects** opens an effect's keyframes. Move, retime or change each one, or drag the clip along its path in the preview. **Save as a preset** writes it to your folder.
 - **Colour grade** has light, colour and tone controls, loads `.cube` LUTs, and can match a clip to a picture.
 - **Put behind the person** places text behind whoever is in the shot.
-- **Words > Have Claude look at it** describes what is in a clip, so the chat can edit by the picture. It sends stills to Claude, on your plan.
+- **Words > Have Claude look at it** (or your own model) describes what is in a clip, so the chat can edit by the picture. It sends stills to Claude, on your plan.
 - **Words > Listen for words and sounds** finds what is said (English) and what the sounds are, on your device.
 - **Words** shows what you say. Pick a word to jump to its frame, cut it, highlight it, or pin a title or clip to it. Pinned things stay with their word when you cut.
 - **Captions** follow every cut. **Tidy speech** finds long pauses, ums and repeated takes, and shows them before cutting.
