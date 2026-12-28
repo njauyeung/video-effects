@@ -42,6 +42,7 @@ A video editor that runs inside Claude, or [on its own with any model](../../eng
 - **Plan** studies your references, writes a style guide for you to approve, then a storyboard with a picture for each shot, and only then builds the edit. Both are plain markdown files in `03_drafts`.
 - **Effects** come from `assets/effects`. This repo has none, so the app starts empty. Each is a small JSON file of settings and keyframes that works on any clip, and you can stack several.
 - **Settings > Effects** opens an effect's keyframes. Move, retime or change each one, or drag the clip along its path in the preview. **Save as a preset** writes it to your folder.
+- **Settings > Swap for another file** replaces a picture or video and keeps the slot's shape, position, timing and effects. Good for turning a finished edit into a template.
 - **Colour grade** has light, colour and tone controls, loads `.cube` LUTs, and can match a clip to a picture.
 - **Put behind the person** places text behind whoever is in the shot.
 - **Words > Have Claude look at it** (or your own model) describes what is in a clip, so the chat can edit by the picture. It sends stills to Claude, on your plan.

@@ -81,9 +81,10 @@ function subject(n, src, sw, sh, mask, cut, flat, ink) {
 export const hide = (ctx, W, H, o) => { if (o.left || o.right || o.top || o.bottom) { ctx.beginPath(); ctx.rect(W * o.left, H * o.top, Math.max(0, W * (1 - o.left - o.right)), Math.max(0, H * (1 - o.top - o.bottom))); ctx.clip(); } };
 // Draws one picture into the frame. c: fit, zoom, x, y. o: result of evaluate(). mask: the subject, when the background is being removed.
 export function drawPicture(ctx, src, sw, sh, W, H, c, o, mask, tag = 'a') {
-  if (!sw || !sh || o.cut > .5 && !mask) return;
+  if (!sw || !sh || o.cut > .5 && !mask) return; const crop = c.ar > 0 ? [Math.min(1, sh * c.ar / sw), Math.min(1, sw / c.ar / sh)] : null; const SW = sw, SH = sh;
   if (o.grades?.length) { const g = gradePicture(src, sw, sh, o.grades, Math.max(W, H) * 1.25); if (g !== src) src = g; }
-  if (o.cut > 0 || o.flat > 0) { src = subject(tag, src, sw, sh, mask, o.cut, o.flat, o.ink); }
+  if (o.cut > 0 || o.flat > 0) { src = subject(tag, src, SW, SH, mask, o.cut, o.flat, o.ink); }
+  if (crop) { sw *= crop[0]; sh *= crop[1]; }
   const k = (c.fit === 'fit' ? Math.min(W / sw, H / sh) : Math.max(W / sw, H / sh)) * (c.zoom || 1) * o.scale;
   ctx.save(); hide(ctx, W, H, o);
   ctx.globalAlpha = o.opacity;
@@ -97,7 +98,7 @@ export function drawPicture(ctx, src, sw, sh, W, H, c, o, mask, tag = 'a') {
   ctx.translate(W / 2 + ((c.x || 0) + o.x) * W, H / 2 + ((c.y || 0) + o.y) * H);
   ctx.rotate(o.rot * Math.PI / 180);
   if (c.round > 0) { ctx.beginPath(); ctx.roundRect(-sw * k / 2, -sh * k / 2, sw * k, sh * k, c.round * Math.min(sw, sh) * k / 2); ctx.clip(); }
-  try { ctx.drawImage(src, -sw * k / 2, -sh * k / 2, sw * k, sh * k); } catch { }
+  try { if (crop) { const w = src.videoWidth || src.naturalWidth || src.width, h = src.videoHeight || src.naturalHeight || src.height; ctx.drawImage(src, w * (1 - crop[0]) / 2, h * (1 - crop[1]) / 2, w * crop[0], h * crop[1], -sw * k / 2, -sh * k / 2, sw * k, sh * k); } else ctx.drawImage(src, -sw * k / 2, -sh * k / 2, sw * k, sh * k); } catch { }
   ctx.restore();
 }
 /* ---------- transitions that show the next clip early ---------- */
@@ -164,23 +165,23 @@ export function drawText(ctx, W, H, c, o) {
     for (const w of para.split(' ')) { const n = l ? l + ' ' + w : w; if (l && ctx.measureText(n).width > max) { lines.push(l); l = w; } else l = n; }
     lines.push(l);
   }
-  const lh = px * 1.16, ws = lines.map(l => ctx.measureText(l).width), w = Math.max(...ws, px), h = lh * lines.length;
+  const lh = px * (c.lead || 1.16), al = c.align === 'left' ? () => 0 : i => -ws[i] / 2, ws = lines.map(l => ctx.measureText(l).width), w = Math.max(...ws, px), h = lh * lines.length;
   const cx = W * (.5 + (c.x || 0)), cy = H * (.5 + (c.y || 0));
   ctx.translate(cx + o.x * W, cy + o.y * H); ctx.rotate(o.rot * Math.PI / 180); ctx.scale(o.scale, o.scale); ctx.globalAlpha = o.opacity;
   if (hasFilter && o.blur > .05) ctx.filter = `blur(${o.blur * S / 1080}px)`;
   let left = Math.round(lines.join('').length * o.chars), seen = 0;
   lines.forEach((l, i) => {
     const y = -h / 2 + lh * (i + .5), part = l.slice(0, left); left -= part.length; if (!part) return;
-    if (c.style === 'box') { const pw = ctx.measureText(part).width; ctx.fillStyle = c.bg || '#15110f'; ctx.beginPath(); ctx.roundRect(-ws[i] / 2 - px * .28, y - lh / 2, pw + px * .56, lh + 1, px * .14); ctx.fill(); }
+    if (c.style === 'box') { const pw = ctx.measureText(part).width; ctx.fillStyle = c.bg || '#15110f'; ctx.beginPath(); ctx.roundRect(al(i) - px * .28, y - lh / 2, pw + px * .56, lh + 1, px * .14); ctx.fill(); }
     ctx.textAlign = 'left';
-    if (c.style === 'outline') { ctx.lineJoin = 'round'; ctx.lineWidth = px * .16; ctx.strokeStyle = c.bg || '#15110f'; ctx.strokeText(part, -ws[i] / 2, y); }
+    if (c.style === 'outline') { ctx.lineJoin = 'round'; ctx.lineWidth = px * .16; ctx.strokeStyle = c.bg || '#15110f'; ctx.strokeText(part, al(i), y); }
     if (c.style === 'shadow') { ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = px * .22; ctx.shadowOffsetY = px * .05; }
-    ctx.fillStyle = c.color || '#fff'; ctx.fillText(part, -ws[i] / 2, y); ctx.shadowColor = 'transparent';
+    ctx.fillStyle = c.color || '#fff'; ctx.fillText(part, al(i), y); ctx.shadowColor = 'transparent';
     // Captions: the word being said, in its own colour.
-    if (c.hi >= 0) { const W0 = l.split(' '), k = c.hi - seen; if (k >= 0 && k < W0.length) { ctx.fillStyle = c.hic || '#ffd60a'; ctx.fillText(W0[k], -ws[i] / 2 + ctx.measureText(W0.slice(0, k).join(' ') + (k ? ' ' : '')).width, y); } seen += W0.length; }
+    if (c.hi >= 0) { const W0 = l.split(' '), k = c.hi - seen; if (k >= 0 && k < W0.length) { ctx.fillStyle = c.hic || '#ffd60a'; ctx.fillText(W0[k], al(i) + ctx.measureText(W0.slice(0, k).join(' ') + (k ? ' ' : '')).width, y); } seen += W0.length; }
   });
   ctx.restore();
-  return { x: cx - w / 2 - px * .2, y: cy - h / 2, w: w + px * .4, h };
+  return { x: (c.align === 'left' ? cx : cx - w / 2) - px * .2, y: cy - h / 2, w: w + px * .4, h };
 }
 
 // Drawn sample scenes, so the editor and effect previews have moving footage before any import.
