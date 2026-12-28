@@ -20,6 +20,7 @@ The code lives in the GitHub repo `njauyeung/video-effects`, in `plugins/video-e
 | `plan.js` | References, style guide and storyboard, with approvals |
 | `look.js` | Has the model describe stills from a clip |
 | `env.js` | The only file that knows which host and model the editor runs with |
+| `transitions.js` | Reads and writes the running list of transitions |
 | `set.js` | Photo sets: which picture shows where and when, and how a wall or fast cuts are drawn |
 | `links.js`, `get-links.sh` | Saves videos from links with yt-dlp, and fetches its tools the first time |
 | `folder.js` | Project folders and the shared Videos folder on this computer |

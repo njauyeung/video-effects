@@ -50,6 +50,7 @@ The first time, the editor fetches yt-dlp, FFmpeg and Deno (YouTube needs it), c
 Videos/
   assets/                     shared by every project, and grows over time
     audio/ videos/ graphics/ fonts/
+    transitions/<name>/       the same, for transitions; transitions.md lists them all
     effects/<name>/           <name>.json (settings) and <name>.mp4 (what it looks like)
     video-preferences.md      what the owner likes, one dated entry each
   projects/<name>/
