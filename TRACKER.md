@@ -15,6 +15,11 @@ Everything uploaded to this repo, newest first. Updated every time an effect is 
 
 ## Changelog
 
+### 2026-12-28: Transitions (plugin 0.9.0)
+- Transitions have their own folder, `Videos/assets/transitions`, and their own tab beside Effects. Each one says which side of the cut it goes on.
+- `transitions.md` in that folder is the running list: **Ready** ones, and **To build** ones that were seen somewhere. It can be edited by hand. The tab adds to it, and can build one from it.
+- Fixed: Save in the effect editor sometimes did nothing, because the moving preview left a number field the form refused.
+
 ### 2026-12-28: Photo sets (plugin 0.8.0)
 - New clip in **Elements**: a **Photo set** holds many pictures and videos in one block, so a layout can show far more than five things at once.
 - **Floating wall** scatters them in depth and moves the camera through. **Fast cuts** shows them full screen, one after another.

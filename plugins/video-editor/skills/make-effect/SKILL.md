@@ -12,6 +12,9 @@ An effect is a folder in `Videos/assets/effects` holding one JSON file and a sho
 3. **Name the limits.** Say what the engine cannot do. Matching shots, such as standing in the same spot, happen while filming: put that in `note`.
 4. **Write the file** as `assets/effects/<name>/<name>.json`, with `<name>` in lower case: `{ "app": "video-editor", "type": "effect", "id": "fx-<name>", "name", "cat", "on", "note", "source", "base", "keys", "grade", "ink" }`. Keep `id` when changing an effect.
 5. **Check it.** Look at frames before, during and after the move. A transition must end on the next clip exactly as it starts. Then save a 2 to 3 second `<name>.mp4` beside it. The editor makes this film itself when an effect is saved there.
+6. **A transition goes in `assets/transitions/<name>`** with `cat` "Transition", not in `effects`. Add or update its row in `assets/transitions/transitions.md` and set Status to Ready.
+
+When the user only wants to remember a transition, or a reference uses one that is not saved, add a row with Status "To build": what happens, best for, link and creator, date. Keep every row already there.
 
 Common builds:
 
