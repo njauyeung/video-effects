@@ -15,6 +15,11 @@ Everything uploaded to this repo, newest first. Updated every time an effect is 
 
 ## Changelog
 
+### 2026-12-28: Swap a picture (plugin 0.7.0)
+- **Swap for another file** puts a new picture or video in a clip's place. Its shape, size, position, timing and effects stay, and the file is cropped to fit.
+- Text can line up from the left, for lists and captions.
+- Long menus keep their width and scroll.
+
 ### 2026-12-27: Videos from links, and any model (plugin 0.6.0)
 - **Media** has a box for a YouTube or other video link. It saves to the project, its references, or the new `assets/videos`, whole, in part, or sound only. The tools it needs are fetched and checked the first time.
 - Saved files show the site they came from, and `sources.md` keeps the list. A link pasted on a phone waits until the app opens on the computer.

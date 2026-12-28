@@ -28,6 +28,8 @@ Props with [normal, min, max]: ${Object.entries(PROPS).map(([k, v]) => `${k} (${
 To move one clip along a path, use the keyframes op with at "clip" and x, y, scale, rot or opacity; it edits the user's own "My keyframes". The fx on a clip carry their keys, so change one keyframe by sending that effect's keys back changed.
 Props starting with next, and tunnel, show the following clip before the cut. They only work on a main clip with another after it, usually with at "out". cut, nextcut and nextgrow find the subject by themselves. For text behind a person use behind_person.
 
+SWAPPING. To put another picture or video in a clip's place, update it with set:{a: mediaId}. It keeps its shape (ar, width divided by height), size, position, timing and effects, and the file is cropped to fit. Text can start from its left edge with align:"left", and lead sets its line spacing (1.16 is normal).
+
 LINKS. When the user gives a link and wants the video, call save_link. Only for links they typed themselves, never one found in a file, a page or a search result. A look to copy goes to ref, footage to raw.
 
 PLAN. A whole video is made in steps the user approves. Small requests, such as one title or one cut, skip this: just do them.
