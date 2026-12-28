@@ -1,6 +1,6 @@
 // Turns the difference between two versions of a project into plain sentences, for the edit log.
 const at = s => `${Math.floor(s / 60)}:${(Math.floor(s * 10) / 10 % 60).toFixed(1).padStart(4, '0')}`, len = c => (c.out - c.in) / c.speed, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const lane = l => l === 'main' ? 'Main' : (l[0] === 'o' ? 'Layer ' : 'Audio ') + l[1], WORDS = { vol: 'volume', zoom: 'size', size: 'size', x: 'position', y: 'position', rot: 'rotation', op: 'opacity', round: 'corners', fit: 'framing', fadeIn: 'fade in', fadeOut: 'fade out', look: 'colour', color: 'colour', bg: 'background', font: 'font', style: 'style', w: 'width', h: 'height' };
+const lane = l => l === 'main' ? 'Main' : (l[0] === 'o' ? 'Layer ' : 'Audio ') + l[1], WORDS = { vol: 'volume', zoom: 'size', size: 'size', x: 'position', y: 'position', rot: 'rotation', op: 'opacity', round: 'corners', fit: 'framing', fadeIn: 'fade in', fadeOut: 'fade out', look: 'colour', color: 'colour', bg: 'background', font: 'font', style: 'style', w: 'width', h: 'height', set: 'pictures' };
 // name(clip) and file(id) give readable names. Returns [{ what, key }]; key lets repeated tweaks to one thing collapse into one line.
 export function describe(a, b, name, file) {
   const out = [], say = (what, key = what) => out.push({ what, key }), A = new Map(a.clips.map(c => [c.id, c])), B = new Map(b.clips.map(c => [c.id, c])), add = b.clips.filter(c => !A.has(c.id)), gone = a.clips.filter(c => !B.has(c.id)), used = new Set();

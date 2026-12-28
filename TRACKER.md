@@ -15,6 +15,12 @@ Everything uploaded to this repo, newest first. Updated every time an effect is 
 
 ## Changelog
 
+### 2026-12-28: Photo sets (plugin 0.8.0)
+- New clip in **Elements**: a **Photo set** holds many pictures and videos in one block, so a layout can show far more than five things at once.
+- **Floating wall** scatters them in depth and moves the camera through. **Fast cuts** shows them full screen, one after another.
+- **Fill from a folder** loads every picture in a folder. Sets that share the same pictures are refilled together.
+- Videos in a set show as stills in the preview and play in the finished video.
+
 ### 2026-12-28: Swap a picture (plugin 0.7.0)
 - **Swap for another file** puts a new picture or video in a clip's place. Its shape, size, position, timing and effects stay, and the file is cropped to fit.
 - Text can line up from the left, for lists and captions.
