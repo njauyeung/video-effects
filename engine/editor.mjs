@@ -3,7 +3,7 @@
 // It answers only this computer, only to the page it opened (a new key each start), only inside folders you chose, and only for the commands below.
 import http from 'node:http'; import { randomBytes, timingSafeEqual } from 'node:crypto'; import { spawn } from 'node:child_process';
 import * as fs from 'node:fs/promises'; import { createReadStream, existsSync, readFileSync } from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-const HERE = path.dirname(fileURLToPath(import.meta.url)), APP = path.resolve(HERE, '../plugins/video-editor/app'), MAC = process.platform === 'darwin', HOME = os.homedir(), PORT = +process.env.PORT || 4180;
+const HERE = path.dirname(fileURLToPath(import.meta.url)), APP = ['../plugins/video-editor/app', '../app'].map((p) => path.resolve(HERE, p)).find((p) => existsSync(p)), MAC = process.platform === 'darwin', HOME = os.homedir(), PORT = +process.env.PORT || 4180;
 if (process.platform === 'win32') console.log('Note: choosing folders and saving links are made for macOS and Linux.');
 const DATA = path.join(HOME, MAC ? 'Library/Application Support/Video Editor' : '.local/share/video-editor'), BIN = path.join(DATA, 'bin'), BINS = [BIN, '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin'], TMP = await fs.realpath(os.tmpdir()), KEEP = path.join(DATA, 'folders.json'), KEY = randomBytes(24).toString('hex');
 await fs.mkdir(DATA, { recursive: true });

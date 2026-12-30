@@ -15,6 +15,13 @@ Everything uploaded to this repo, newest first. Updated every time an effect is 
 
 ## Changelog
 
+### 2026-12-29: Content engine (plugin 0.10.0)
+- **Formats:** a finished video or a reel becomes a card in `Videos/assets/formats`, and a template when it has been built once. New footage and new words go in, and a timeline comes out.
+- **Board:** `Videos/content/board.md` follows each video from idea to results. Picking the idea, the script and the final cut each need the owner's recorded yes.
+- `render.py` exports a project with no window open, so drafts no longer need someone at the editor.
+- New skills: `content-manager`, `make-format`, `write-script`, `produce-video`.
+- `engine/pack.sh` makes the plugin file, with the editor's server inside.
+
 ### 2026-12-28: Transitions (plugin 0.9.0)
 - Transitions have their own folder, `Videos/assets/transitions`, and their own tab beside Effects. Each one says which side of the cut it goes on.
 - `transitions.md` in that folder is the running list: **Ready** ones, and **To build** ones that were seen somewhere. It can be edited by hand. The tab adds to it, and can build one from it.
