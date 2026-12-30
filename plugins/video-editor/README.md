@@ -1,11 +1,16 @@
 # Video editor
 
-A video editor that runs inside Claude, or [on its own with any model](../../engine/README.md#run-the-editor-on-its-own), with a history of every edit and the highlights of each project.
+A content engine and video editor that runs inside Claude, or [on its own with any model](../../engine/README.md#run-the-editor-on-its-own), with a history of every edit and the highlights of each project.
 
 ## What you can ask
 
 | Say | What happens |
 |---|---|
+| "What should I film this week?" | Offers ideas from your plan, stories and saved formats, then one filming list |
+| "Turn this reel into a format" | Breaks it down into a card you can film from, and later a template |
+| "Write the script" | Drafts it to the format, in your voice, and waits for your yes |
+| "I filmed it, edit it" | Builds the video from the format, checks it and sends a draft |
+| "Log how that video did" | Records the numbers and compares formats |
 | "Open my video editor" | Opens it, or sets it up the first time |
 | "Cut the pauses and add a title" | Sends an edit to the editor for you to apply |
 | "Transcribe my video" | The editor listens on your device, or WhisperX does, and times every word |

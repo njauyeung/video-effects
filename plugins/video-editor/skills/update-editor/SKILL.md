@@ -40,6 +40,7 @@ The code lives in the GitHub repo `njauyeung/video-effects`, in `plugins/video-e
 4. Run it from the repo with `node engine/editor.mjs "/path/to/Videos"`. A new command or yt-dlp option in the app must also be allowed in `engine/editor.mjs`. Test in a browser when one is available: import, cut, save, reload, export.
 5. The artifact already holds the model files and `ort*.mjs`: leave them there. A new artifact needs them, so run the script first and upload at most 64 MB a call. Each update makes the installed app ask for access again, so group changes.
 6. Update the artifact with the changed files. The page reloads for the user, and unsaved work is restored by itself.
-7. Commit the same files, add a dated line to the changelog in `TRACKER.md`, and raise `version` in `plugin.json`.
+7. Make the plugin file with `sh engine/pack.sh`.
+8. Commit the same files, add a dated line to the changelog in `TRACKER.md`, and raise `version` in `plugin.json`.
 
 `editor/` in the same repo is the earlier Studio app on Cloudflare. It is separate: leave it alone unless the user asks about it.

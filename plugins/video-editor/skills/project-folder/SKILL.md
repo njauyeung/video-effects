@@ -12,6 +12,8 @@ One `Videos` folder, usually in OneDrive:
 | `assets/audio`, `assets/videos`, `assets/graphics`, `assets/fonts` | Things any project can use. The editor lists them in Media and copies one into the project when it is used |
 | `assets/transitions/<name>` | The same for each transition. `transitions.md` beside them lists every one: Ready, or To build |
 | `assets/effects/<name>` | One folder for each effect or colour preset: `<name>.json` and `<name>.mp4`, a short film of it |
+| `assets/formats/<name>` | A video's shape to use again. See the `make-format` skill |
+| `content` | The plan, the board and the scripts. See the `content-manager` skill |
 | `assets/video-preferences.md` | What the user likes, one dated entry each. Read it before planning a video |
 | `projects/<name>` | One folder for each project |
 

@@ -3,6 +3,6 @@
   "owner": { "name": "Nathan Auyeung" },
   "metadata": { "description": "Video editing tools for Claude" },
   "plugins": [
-    { "name": "video-editor", "source": "./plugins/video-editor", "description": "A video editor inside Claude that keeps a history of every edit and the highlights of each project" }
+    { "name": "video-editor", "source": "./plugins/video-editor", "description": "A content engine and video editor inside Claude: formats, scripts, a board and finished videos. It keeps a history of every edit and the highlights of each project" }
   ]
 }
