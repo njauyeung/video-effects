@@ -18,7 +18,7 @@ Status: **Idea** (seen or drafted), **Ready** (the user approved a finished vide
 
 ## From a reel
 
-1. Save it with `engine/get-reference.sh`, or ask for a screen recording, and measure it with `engine/study.sh`. Watch it with the sound off first.
+1. Save it with `get-reference.sh`, or ask for a screen recording, and measure it with `study.sh` (in this plugin's `scripts` folder, or `engine/` in the repo). Watch it with the sound off first.
 2. `python3 content.py VIDEOS new-format "NAME"`, then fill in the card. Separate the mechanic (reuse it) from the words, footage, music and design (never copy them). Credit the source.
 3. Say what you could not measure. Give why it works as a judgement, not a fact.
 4. Show the user the hook, the beats and what they'd film. Use it on one real video before building a template.
